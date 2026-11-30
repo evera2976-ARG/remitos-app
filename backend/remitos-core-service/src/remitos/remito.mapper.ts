@@ -1,0 +1,98 @@
+import { Prisma } from '@prisma/client';
+import {
+  calcularDemoraDias,
+  calcularDuracionHabiles,
+  dateAIso,
+  derivarEstadoGeneral,
+  estadoEfectivo,
+  IsoDate,
+  isoADate,
+  tipoConformidad,
+} from '../domain';
+
+/** Relaciones que se cargan siempre junto con el remito. */
+export const INCLUDE_REMITO = {
+  farmacia: { include: { localidad: { include: { provincia: true } } } },
+  afiliado: { include: { obraSocial: true } },
+  items: { include: { medicamento: true }, orderBy: { id: 'asc' } },
+} satisfies Prisma.RemitoInclude;
+
+export type RemitoCompleto = Prisma.RemitoGetPayload<{ include: typeof INCLUDE_REMITO }>;
+
+const CAMPOS_FECHA = [
+  'fechaRemito',
+  'fechaRecupero',
+  'fechaPv',
+  'fechaConfFarmacia',
+  'fechaConfPaciente',
+  'fechaPresentacion',
+] as const;
+
+/** Convierte strings ISO del DTO a Date (lo que espera Prisma); respeta undefined. */
+export function fechasADate(dto: object) {
+  const origen = dto as Record<string, unknown>;
+  const salida: Record<string, unknown> = { ...origen };
+  for (const campo of CAMPOS_FECHA) {
+    const valor = origen[campo];
+    if (typeof valor === 'string') salida[campo] = isoADate(valor);
+  }
+  return salida;
+}
+
+const iso = (d: Date | null): IsoDate | null => (d ? dateAIso(d) : null);
+
+/** Representación que devuelve la API: datos + campos derivados. */
+export function aVista(r: RemitoCompleto, feriados: ReadonlySet<IsoDate>, hoy: IsoDate) {
+  const fechaRemito = iso(r.fechaRemito);
+  const fechaPresentacion = iso(r.fechaPresentacion);
+  const nombreFarmacia = r.farmacia?.nombre ?? null;
+
+  const estado = estadoEfectivo({ ...r, farmacia: nombreFarmacia }, r.estadoManual);
+  const general = derivarEstadoGeneral(estado);
+
+  return {
+    id: r.id,
+    numero: r.numero,
+    estado,
+    estadoGeneral: general,
+    tipoConformidad: tipoConformidad(nombreFarmacia),
+    presentado: estado === 'PRESENTADO',
+    farmacia: r.farmacia ? { id: r.farmacia.id, nombre: r.farmacia.nombre } : null,
+    // La hoja mostraba "-" cuando la farmacia no se encontraba.
+    localidad: r.farmacia?.localidad?.nombre ?? '-',
+    provincia: r.farmacia?.localidad?.provincia.nombre ?? '-',
+    afiliado: r.afiliado
+      ? {
+          id: r.afiliado.id,
+          nombre: r.afiliado.nombre,
+          obraSocial: r.afiliado.obraSocial.nombre,
+        }
+      : null,
+    items: r.items.map((it) => ({
+      id: it.id,
+      medicamentoId: it.medicamentoId,
+      sku: it.medicamento.sku,
+      medicamento: it.medicamento.nombre,
+      cantidad: it.cantidad,
+      serieTrazabilidad: it.serieTrazabilidad,
+    })),
+    fechaRemito,
+    fechaRecupero: iso(r.fechaRecupero),
+    fechaPv: iso(r.fechaPv),
+    fechaConfFarmacia: iso(r.fechaConfFarmacia),
+    fechaConfPaciente: iso(r.fechaConfPaciente),
+    fechaPresentacion,
+    oc: r.oc,
+    recepcionFarmacia: r.recepcionFarmacia,
+    retiroAfiliado: r.retiroAfiliado,
+    obsRed: r.obsRed,
+    observacionesPresentar: r.observacionesPresentar,
+    estadoManual: r.estadoManual,
+    inconvenientes: r.inconvenientes,
+    detalleInconvenientes: r.detalleInconvenientes,
+    demoraDias: calcularDemoraDias({ estado, fechaRemito }, hoy),
+    duracionHabiles: calcularDuracionHabiles({ estado, fechaRemito, fechaPresentacion }, feriados),
+  };
+}
+
+export type RemitoVista = ReturnType<typeof aVista>;

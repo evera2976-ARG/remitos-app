@@ -1,0 +1,15 @@
+{
+  "name": "remitos-app",
+  "private": true,
+  "description": "Atajos para trabajar con todo el proyecto desde la raíz",
+  "scripts": {
+    "setup": "node scripts/setup-env.js && npm --prefix backend/remitos-core-service install && npm --prefix frontend/remitos-web install",
+    "db:up": "docker compose -f remitos-docker/docker-compose.yml up -d --wait db",
+    "db:down": "docker compose -f remitos-docker/docker-compose.yml down",
+    "db:setup": "npm run db:up && npm --prefix backend/remitos-core-service run db:setup",
+    "dev": "npm run db:up && concurrently -n api,web -c blue,green \"npm --prefix backend/remitos-core-service run start:dev\" \"npm --prefix frontend/remitos-web start\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.0"
+  }
+}

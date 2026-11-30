@@ -1,0 +1,21 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { CatalogosModule } from './catalogos/catalogos.module';
+import { AuditoriaModule } from './auditoria/auditoria.module';
+import { ConsultasModule } from './consultas/consultas.module';
+import { FeriadosModule } from './feriados/feriados.module';
+import { PrismaModule } from './prisma/prisma.module';
+import { RemitosModule } from './remitos/remitos.module';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
+    PrismaModule,
+    AuditoriaModule,
+    FeriadosModule,
+    CatalogosModule,
+    RemitosModule,
+    ConsultasModule,
+  ],
+})
+export class AppModule {}

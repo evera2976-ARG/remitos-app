@@ -1,0 +1,161 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────── Geografía ─────────────
+
+model Provincia {
+  id          Int         @id @default(autoincrement())
+  nombre      String      @unique
+  localidades Localidad[]
+
+  @@map("provincias")
+}
+
+model Localidad {
+  id          Int        @id @default(autoincrement())
+  nombre      String
+  provinciaId Int
+  provincia   Provincia  @relation(fields: [provinciaId], references: [id])
+  farmacias   Farmacia[]
+
+  @@unique([nombre, provinciaId])
+  @@index([provinciaId])
+  @@map("localidades")
+}
+
+model Farmacia {
+  id          Int        @id @default(autoincrement())
+  nombre      String     @unique
+  activa      Boolean    @default(true)
+  localidadId Int?
+  localidad   Localidad? @relation(fields: [localidadId], references: [id])
+  remitos     Remito[]
+
+  @@index([localidadId])
+  @@map("farmacias")
+}
+
+// ───────────── Personas y cobertura ─────────────
+
+model ObraSocial {
+  id        Int        @id @default(autoincrement())
+  nombre    String     @unique
+  afiliados Afiliado[]
+
+  @@map("obras_sociales")
+}
+
+model Afiliado {
+  id           Int        @id @default(autoincrement())
+  nombre       String
+  obraSocialId Int
+  obraSocial   ObraSocial @relation(fields: [obraSocialId], references: [id])
+  remitos      Remito[]
+
+  @@index([obraSocialId])
+  @@index([nombre])
+  @@map("afiliados")
+}
+
+// ───────────── Medicamentos ─────────────
+
+model Medicamento {
+  id     Int          @id @default(autoincrement())
+  sku    String       @unique
+  nombre String
+  items  RemitoItem[]
+
+  @@map("medicamentos")
+}
+
+// ───────────── Remitos ─────────────
+
+/// Estados que la planilla cargaba a mano (pisan al estado calculado).
+/// Debe coincidir con ESTADOS_MANUALES en src/domain/estados.ts
+model EstadoManual {
+  nombre  String   @id
+  remitos Remito[]
+
+  @@map("estados_manuales")
+}
+
+model Remito {
+  id                     Int           @id @default(autoincrement())
+  /// Formato R1209 + 8 dígitos (validado en la app y con CHECK en SQL)
+  numero                 String        @unique @db.VarChar(16)
+  estadoManual           String?
+  estadoManualRef        EstadoManual? @relation(fields: [estadoManual], references: [nombre])
+  observacionesPresentar String?
+  obsRed                 String?
+  oc                     String?
+
+  fechaRemito       DateTime? @db.Date
+  fechaRecupero     DateTime? @db.Date
+  fechaPv           DateTime? @db.Date
+  fechaConfFarmacia DateTime? @db.Date
+  fechaConfPaciente DateTime? @db.Date
+  fechaPresentacion DateTime? @db.Date
+
+  recepcionFarmacia     String?
+  retiroAfiliado        String?
+  inconvenientes        Boolean @default(false)
+  detalleInconvenientes String?
+
+  farmaciaId Int?
+  farmacia   Farmacia? @relation(fields: [farmaciaId], references: [id])
+  afiliadoId Int?
+  afiliado   Afiliado? @relation(fields: [afiliadoId], references: [id])
+
+  items     RemitoItem[]
+  historial Auditoria[]
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  @@index([farmaciaId])
+  @@index([afiliadoId])
+  @@index([fechaRemito])
+  @@map("remitos")
+}
+
+/// Un remito tiene N medicamentos, cada uno con su serie de trazabilidad.
+model RemitoItem {
+  id               Int         @id @default(autoincrement())
+  remitoId         Int
+  remito           Remito      @relation(fields: [remitoId], references: [id], onDelete: Cascade)
+  medicamentoId    Int
+  medicamento      Medicamento @relation(fields: [medicamentoId], references: [id])
+  cantidad         Int         @default(1)
+  serieTrazabilidad String?
+
+  @@index([remitoId])
+  @@index([medicamentoId])
+  @@index([serieTrazabilidad])
+  @@map("remito_items")
+}
+
+model Feriado {
+  fecha       DateTime @id @db.Date
+  descripcion String?
+
+  @@map("feriados")
+}
+
+/// Bitácora de cambios (equivale a la hoja LOG de la planilla)
+model Auditoria {
+  id       Int      @id @default(autoincrement())
+  fecha    DateTime @default(now())
+  accion   String   @db.VarChar(20) // CREAR | ACTUALIZAR
+  remitoId Int
+  remito   Remito   @relation(fields: [remitoId], references: [id], onDelete: Cascade)
+  detalle  Json?
+
+  @@index([remitoId])
+  @@map("auditoria")
+}

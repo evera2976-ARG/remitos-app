@@ -1,0 +1,207 @@
+/**
+ * Datos de ejemplo 100% FICTICIOS (aptos para portfolio público).
+ * Ejecutar: npm run prisma:seed
+ */
+import { PrismaClient } from '@prisma/client';
+
+const prisma = new PrismaClient();
+
+const ESTADOS_MANUALES = [
+  'MAL PRESENTADO',
+  'DOC EN SB CON PROBLEMAS DE RECETA - EN RESOLUCION',
+  'DOC EN SB CON PROBLEMAS DE RECETA - ESTANCADO',
+  'ANULADO / DEVOLUCIÓN',
+  'DOCUMENTACIÓN EN VIAJE',
+  'CONFORMADO POR PACIENTE EN VIAJE',
+  'DOCUMENTACIÓN DEMORADA',
+  'DOCUMENTACIÓN EXTRAVIADA',
+];
+
+// provincia -> localidades
+const GEOGRAFIA: Record<string, string[]> = {
+  'Buenos Aires': ['Localidad Uno', 'Localidad Dos'],
+  Córdoba: ['Localidad Tres'],
+  'Santa Fe': ['Localidad Cuatro'],
+  Mendoza: ['Localidad Cinco'],
+};
+
+// nombre, localidad
+const FARMACIAS: Array<[string, string]> = [
+  ['Farmacia Central', 'Localidad Uno'],
+  ['Farmacia del Plata', 'Localidad Dos'],
+  ['Farmacia San Martín', 'Localidad Tres'],
+  ['Farmacia Norte', 'Localidad Cuatro'],
+  ['Hospital Ejemplo', 'Localidad Cinco'],
+];
+
+const OBRAS_SOCIALES = ['OS Ejemplo A', 'OS Ejemplo B', 'OS Ejemplo C'];
+
+const MEDICAMENTOS: Array<[string, string]> = [
+  ['SKU-0001', 'Medicamento X 10mg'],
+  ['SKU-0002', 'Medicamento Y 50mg'],
+  ['SKU-0003', 'Insumo Z'],
+  ['SKU-0004', 'Medicamento W 5mg'],
+];
+
+// Para cargar un feriado nuevo: agregarlo acá y ejecutar `npm run prisma:seed`
+// (es repetible). También se puede insertar directo en la tabla `feriados` desde DBeaver.
+const FERIADOS: Array<[string, string]> = [
+  ['2026-01-01', 'Año Nuevo'],
+  ['2026-03-24', 'Día de la Memoria'],
+  ['2026-04-02', 'Día del Veterano de Malvinas'],
+  ['2026-05-01', 'Día del Trabajador'],
+  ['2026-05-25', 'Revolución de Mayo'],
+  ['2026-07-09', 'Día de la Independencia'],
+  ['2026-12-08', 'Inmaculada Concepción'],
+  ['2026-12-25', 'Navidad'],
+];
+
+function iso(base: Date, dias: number): Date {
+  const d = new Date(base);
+  d.setUTCDate(d.getUTCDate() + dias);
+  return d;
+}
+
+async function main() {
+  for (const nombre of ESTADOS_MANUALES) {
+    await prisma.estadoManual.upsert({ where: { nombre }, update: {}, create: { nombre } });
+  }
+
+  const localidadId = new Map<string, number>();
+  for (const [provincia, localidades] of Object.entries(GEOGRAFIA)) {
+    const p = await prisma.provincia.upsert({
+      where: { nombre: provincia },
+      update: {},
+      create: { nombre: provincia },
+    });
+    for (const nombre of localidades) {
+      const l = await prisma.localidad.upsert({
+        where: { nombre_provinciaId: { nombre, provinciaId: p.id } },
+        update: {},
+        create: { nombre, provinciaId: p.id },
+      });
+      localidadId.set(nombre, l.id);
+    }
+  }
+
+  const farmaciaId = new Map<string, number>();
+  for (const [nombre, loc] of FARMACIAS) {
+    const f = await prisma.farmacia.upsert({
+      where: { nombre },
+      update: { localidadId: localidadId.get(loc) },
+      create: { nombre, localidadId: localidadId.get(loc) },
+    });
+    farmaciaId.set(nombre, f.id);
+  }
+
+  const obraId: number[] = [];
+  for (const nombre of OBRAS_SOCIALES) {
+    const o = await prisma.obraSocial.upsert({ where: { nombre }, update: {}, create: { nombre } });
+    obraId.push(o.id);
+  }
+
+  const medId: number[] = [];
+  for (const [sku, nombre] of MEDICAMENTOS) {
+    const m = await prisma.medicamento.upsert({
+      where: { sku },
+      update: { nombre },
+      create: { sku, nombre },
+    });
+    medId.push(m.id);
+  }
+
+  for (const [fecha, descripcion] of FERIADOS) {
+    const f = new Date(`${fecha}T00:00:00.000Z`);
+    await prisma.feriado.upsert({
+      where: { fecha: f },
+      update: { descripcion },
+      create: { fecha: f, descripcion },
+    });
+  }
+
+  // 12 afiliados ficticios repartidos entre las obras sociales.
+  // Solo se crean si la tabla está vacía (el seed es repetible).
+  if ((await prisma.afiliado.count()) === 0) {
+    await prisma.afiliado.createMany({
+      data: Array.from({ length: 12 }, (_, i) => ({
+        nombre: `Afiliado ${1001 + i}`,
+        obraSocialId: obraId[i % obraId.length],
+      })),
+    });
+  }
+  const afiliados = await prisma.afiliado.findMany({ orderBy: { id: 'asc' } });
+
+  const hoy = new Date();
+  hoy.setUTCHours(0, 0, 0, 0);
+  const nombresFarmacias = FARMACIAS.map(([n]) => n);
+
+  // El estado NO se guarda: se calcula con los datos. Cada escenario
+  // completa los campos que producen cada estado (ver src/domain/estados.ts).
+  for (let i = 1; i <= 40; i++) {
+    const numero = `R1209${String(i).padStart(8, '0')}`;
+    if (await prisma.remito.findUnique({ where: { numero } })) continue;
+
+    const escenario = i % 8;
+    const fechaRemito = iso(hoy, -(5 + ((i * 7) % 60)));
+    const datos: Record<string, unknown> = {};
+    let nombreFarmacia = nombresFarmacias[i % 4]; // solo farmacias
+    switch (escenario) {
+      case 0: // PEDIDO NUEVO
+        break;
+      case 1: // EN FARMACIA
+        datos.recepcionFarmacia = 'RECIBIDO';
+        break;
+      case 2: // ENTREGADO AL PACIENTE
+        datos.recepcionFarmacia = 'RECIBIDO';
+        datos.retiroAfiliado = 'RETIRADO';
+        break;
+      case 3: // PARA PRESENTAR
+        datos.recepcionFarmacia = 'RECIBIDO';
+        datos.fechaConfPaciente = iso(fechaRemito, 3);
+        break;
+      case 4:
+      case 5: // PRESENTADO
+        datos.recepcionFarmacia = 'RECIBIDO';
+        datos.fechaConfPaciente = iso(fechaRemito, 3);
+        datos.fechaPresentacion = iso(fechaRemito, 4 + (i % 9));
+        break;
+      case 6: // DOCUMENTACION CON PROBLEMAS
+        datos.recepcionFarmacia = 'RECIBIDO';
+        datos.inconvenientes = true;
+        datos.detalleInconvenientes = 'Falta firma en la documentación';
+        break;
+      case 7: // CONFORMADO POR PUNTO DE DISPENSA EN VIAJE
+        nombreFarmacia = 'Hospital Ejemplo';
+        datos.recepcionFarmacia = 'RECIBIDO';
+        break;
+    }
+
+    // 1 a 3 medicamentos por remito, cada uno con su serie de trazabilidad.
+    const cantidadItems = 1 + (i % 3);
+    const items = Array.from({ length: cantidadItems }, (_, k) => ({
+      medicamentoId: medId[(i + k) % medId.length],
+      cantidad: 1 + ((i + k) % 4),
+      serieTrazabilidad: `SER-${String(i).padStart(4, '0')}-${k + 1}`,
+    }));
+
+    await prisma.remito.create({
+      data: {
+        numero,
+        fechaRemito,
+        oc: `OC-${2000 + i}`,
+        farmaciaId: farmaciaId.get(nombreFarmacia)!,
+        afiliadoId: afiliados[i % afiliados.length].id,
+        items: { create: items },
+        ...datos,
+      },
+    });
+  }
+  console.log('Seed completo: catálogos, 12 afiliados y 40 remitos ficticios con sus ítems.');
+}
+
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(() => prisma.$disconnect());

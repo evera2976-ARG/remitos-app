@@ -1,0 +1,38 @@
+# Uso:
+#   Solo base de datos (desarrollo local):  docker compose up -d db
+#   Stack completo (db + backend):          docker compose --profile full up -d
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: remitos-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-remitos}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-remitos_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-remitos_core}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-remitos} -d ${POSTGRES_DB:-remitos_core}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    profiles: ["full"]
+    build: ../backend/remitos-core-service
+    container_name: remitos-backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PORT: 5002
+      DATABASE_URL: postgresql://${POSTGRES_USER:-remitos}:${POSTGRES_PASSWORD:-remitos_dev}@db:5432/${POSTGRES_DB:-remitos_core}?schema=public
+      CORS_ORIGIN: http://localhost:4301
+    ports:
+      - "4013:5002"
+
+volumes:
+  pgdata:
