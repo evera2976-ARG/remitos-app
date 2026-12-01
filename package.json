@@ -7,6 +7,9 @@
     "db:up": "docker compose -f remitos-docker/docker-compose.yml up -d --wait db",
     "db:down": "docker compose -f remitos-docker/docker-compose.yml down",
     "db:setup": "npm run db:up && npm --prefix backend/remitos-core-service run db:setup",
+    "docker:up": "docker compose -f remitos-docker/docker-compose.yml --profile full up -d --build",
+    "docker:seed": "docker compose -f remitos-docker/docker-compose.yml --profile full run --rm backend npx ts-node prisma/seed.ts",
+    "docker:down": "docker compose -f remitos-docker/docker-compose.yml --profile full down",
     "dev": "npm run db:up && concurrently -n api,web -c blue,green \"npm --prefix backend/remitos-core-service run start:dev\" \"npm --prefix frontend/remitos-web start\""
   },
   "devDependencies": {

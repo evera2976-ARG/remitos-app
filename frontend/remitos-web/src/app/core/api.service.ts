@@ -3,7 +3,10 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Afiliado, ConsultaRespuesta, EventoAuditoria, Farmacia, Medicamento, ObraSocial, Remito } from './models';
 
-const BASE = 'http://localhost:5002/remitos-back';
+import { environment } from '../../environments/environment';
+
+export const API_BASE = environment.apiBase;
+const BASE = API_BASE;
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {

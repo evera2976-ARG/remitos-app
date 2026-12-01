@@ -1,6 +1,7 @@
 # Uso:
 #   Solo base de datos (desarrollo local):  docker compose up -d db
-#   Stack completo (db + backend):          docker compose --profile full up -d
+#   Stack completo (db + backend + front):  docker compose --profile full up -d --build
+#   Cargar datos de demo (una vez):         docker compose --profile full run --rm backend npx ts-node prisma/seed.ts
 services:
   db:
     image: postgres:16-alpine
@@ -24,15 +25,28 @@ services:
     profiles: ["full"]
     build: ../backend/remitos-core-service
     container_name: remitos-backend
+    restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
     environment:
       PORT: 5002
       DATABASE_URL: postgresql://${POSTGRES_USER:-remitos}:${POSTGRES_PASSWORD:-remitos_dev}@db:5432/${POSTGRES_DB:-remitos_core}?schema=public
-      CORS_ORIGIN: http://localhost:4301
+      # CAMBIAR antes de publicar en internet:
+      JWT_SECRET: ${JWT_SECRET:-secreto-de-demo-cambiar-en-produccion}
+      JWT_EXPIRES_IN: 8h
     ports:
       - "4013:5002"
+
+  frontend:
+    profiles: ["full"]
+    build: ../frontend/remitos-web
+    container_name: remitos-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "4301:80"
 
 volumes:
   pgdata:

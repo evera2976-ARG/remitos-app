@@ -20,6 +20,7 @@ async function bootstrap() {
     .setTitle('Remitos Core API')
     .setDescription('Gestión de remitos: alta, actualización, consultas y KPIs')
     .setVersion('0.1.0')
+    .addBearerAuth()
     .build();
   SwaggerModule.setup('remitos-back/api', app, SwaggerModule.createDocument(app, config));
 

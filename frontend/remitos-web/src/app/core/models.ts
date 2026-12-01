@@ -64,6 +64,7 @@ export interface EventoAuditoria {
   id: number;
   fecha: string;
   accion: 'CREAR' | 'ACTUALIZAR';
+  usuario?: { nombre: string } | null;
   detalle: {
     estado?: string | null;
     items?: number;

@@ -30,3 +30,8 @@ table { width:100%; border-collapse:collapse; font-size:.85rem; }
 th, td { padding:8px 10px; border-bottom:1px solid #1f3d6b; text-align:left; white-space:nowrap; }
 th { color:var(--muted); font-weight:600; }
 td.alerta { color:#ff8a80; font-weight:700; } td.aviso-td { color:#ffd479; }
+
+.top { display:flex; justify-content:space-between; align-items:center; }
+.sesion { color:var(--muted); font-size:.85rem; display:flex; align-items:center; gap:10px; }
+.btn.salir { padding:5px 12px; background:#24456f; }
+.login { max-width:380px; margin:0 auto; display:flex; flex-direction:column; gap:14px; }

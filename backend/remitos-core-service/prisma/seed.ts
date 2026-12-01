@@ -3,6 +3,7 @@
  * Ejecutar: npm run prisma:seed
  */
 import { PrismaClient } from '@prisma/client';
+import * as bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
@@ -62,7 +63,26 @@ function iso(base: Date, dias: number): Date {
   return d;
 }
 
+// Usuarios de DEMOSTRACIÓN (ficticios). Cambiar las claves si se publica en internet.
+const USUARIOS = [
+  { email: 'admin@demo.com', nombre: 'Administrador Demo', rol: 'ADMIN' as const, clave: 'Demo1234!' },
+  { email: 'lectura@demo.com', nombre: 'Usuario Lectura Demo', rol: 'LECTURA' as const, clave: 'Demo1234!' },
+];
+
 async function main() {
+  for (const u of USUARIOS) {
+    await prisma.usuario.upsert({
+      where: { email: u.email },
+      update: {},
+      create: {
+        email: u.email,
+        nombre: u.nombre,
+        rol: u.rol,
+        passwordHash: bcrypt.hashSync(u.clave, 10),
+      },
+    });
+  }
+
   for (const nombre of ESTADOS_MANUALES) {
     await prisma.estadoManual.upsert({ where: { nombre }, update: {}, create: { nombre } });
   }
@@ -196,7 +216,7 @@ async function main() {
       },
     });
   }
-  console.log('Seed completo: catálogos, 12 afiliados y 40 remitos ficticios con sus ítems.');
+  console.log('Seed completo: usuarios demo, catálogos, 12 afiliados y 40 remitos ficticios con sus ítems.');
 }
 
 main()

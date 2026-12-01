@@ -1,13 +1,16 @@
 import { Routes } from '@angular/router';
+import { adminGuard, authGuard } from './core/auth.http';
 import { BuscarComponent } from './pages/buscar.component';
 import { ConsultasComponent } from './pages/consultas.component';
 import { InicioComponent } from './pages/inicio.component';
+import { LoginComponent } from './pages/login.component';
 import { NuevoComponent } from './pages/nuevo.component';
 
 export const routes: Routes = [
-  { path: '', component: InicioComponent },
-  { path: 'buscar', component: BuscarComponent },
-  { path: 'nuevo', component: NuevoComponent },
-  { path: 'consultas', component: ConsultasComponent },
+  { path: 'login', component: LoginComponent },
+  { path: '', component: InicioComponent, canActivate: [authGuard] },
+  { path: 'buscar', component: BuscarComponent, canActivate: [authGuard] },
+  { path: 'nuevo', component: NuevoComponent, canActivate: [adminGuard] },
+  { path: 'consultas', component: ConsultasComponent, canActivate: [authGuard] },
   { path: '**', redirectTo: '' },
 ];

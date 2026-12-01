@@ -59,6 +59,17 @@ npm run dev            # levanta la base, la API (5002) y el frontend (5301)
 
 Abrir `http://localhost:5301`. Swagger: `http://localhost:5002/remitos-back/api`.
 
+**Stack completo con Docker** (base + backend + frontend, sin instalar Node)
+
+```bash
+npm run docker:up      # construye y levanta todo
+npm run docker:seed    # carga los datos de demo (solo la primera vez)
+```
+
+Abrir `http://localhost:4301`. Swagger: `http://localhost:4013/remitos-back/api`.
+Para apagar: `npm run docker:down`. nginx sirve el frontend y redirige `/remitos-back` al backend (mismo origen, sin CORS).
+Antes de publicar en internet, definir `JWT_SECRET` y cambiar las claves de demo.
+
 **Comandos sueltos** (en `backend/remitos-core-service`)
 
 | Comando | Para qué |
@@ -71,6 +82,20 @@ Abrir `http://localhost:5301`. Swagger: `http://localhost:5002/remitos-back/api`
 | `npm test` | Tests de las reglas de negocio |
 
 Conexión desde DBeaver: PostgreSQL · localhost:5432 · base `remitos_core` · usuario `remitos` · clave `remitos_dev`.
+
+### Autenticación y roles
+
+Login con **JWT** (`POST /auth/login`). Toda la API exige token salvo el login.
+
+| Rol | Puede |
+|---|---|
+| `ADMIN` | Consultar, cargar y modificar remitos y catálogos |
+| `LECTURA` | Solo consultar |
+
+Usuarios de demostración (ficticios, los crea el seed): `admin@demo.com` y `lectura@demo.com`, clave `Demo1234!`.
+**Si se publica en internet: cambiar `JWT_SECRET` y las claves de demo.**
+En Swagger: ejecutar `POST /auth/login`, copiar el `token` y usar el botón **Authorize**.
+Cada alta o modificación queda en la auditoría con el usuario que la hizo.
 
 ### Modelo de datos
 

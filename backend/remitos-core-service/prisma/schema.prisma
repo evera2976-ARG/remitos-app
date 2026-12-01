@@ -7,6 +7,26 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// ───────────── Usuarios ─────────────
+
+enum Rol {
+  ADMIN // puede cargar y modificar
+  LECTURA // solo consulta
+}
+
+model Usuario {
+  id           Int         @id @default(autoincrement())
+  email        String      @unique
+  nombre       String
+  passwordHash String
+  rol          Rol         @default(LECTURA)
+  activo       Boolean     @default(true)
+  creadoEn     DateTime    @default(now())
+  auditorias   Auditoria[]
+
+  @@map("usuarios")
+}
+
 // ───────────── Geografía ─────────────
 
 model Provincia {
@@ -154,6 +174,9 @@ model Auditoria {
   accion   String   @db.VarChar(20) // CREAR | ACTUALIZAR
   remitoId Int
   remito   Remito   @relation(fields: [remitoId], references: [id], onDelete: Cascade)
+  /// Quién hizo el cambio (null en datos anteriores al login)
+  usuarioId Int?
+  usuario   Usuario? @relation(fields: [usuarioId], references: [id])
   detalle  Json?
 
   @@index([remitoId])

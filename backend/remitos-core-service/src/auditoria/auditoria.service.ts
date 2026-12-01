@@ -12,15 +12,17 @@ export class AuditoriaService {
     accion: AccionAuditoria,
     remitoId: number,
     detalle?: Prisma.InputJsonValue,
+    usuarioId?: number,
   ) {
     return this.prisma.auditoria.create({
-      data: { accion, remitoId, detalle },
+      data: { accion, remitoId, detalle, usuarioId },
     });
   }
 
   historialDeRemito(numero: string) {
     return this.prisma.auditoria.findMany({
       where: { remito: { numero } },
+      include: { usuario: { select: { nombre: true } } },
       orderBy: { fecha: 'desc' },
     });
   }

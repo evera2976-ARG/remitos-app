@@ -1,11 +1,14 @@
 import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Roles, UsuarioActual } from '../auth/auth.decorators';
+import { UsuarioToken } from '../auth/auth.types';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import { ActualizarRemitoDto } from './dto/actualizar-remito.dto';
 import { CrearRemitoDto } from './dto/crear-remito.dto';
 import { RemitosService } from './remitos.service';
 
 @ApiTags('remitos')
+@ApiBearerAuth()
 @Controller('remitos')
 export class RemitosController {
   constructor(
@@ -32,14 +35,20 @@ export class RemitosController {
   }
 
   @Post()
-  @ApiOperation({ summary: 'Cargar un remito nuevo' })
-  crear(@Body() dto: CrearRemitoDto) {
-    return this.service.crear(dto);
+  @Roles('ADMIN')
+  @ApiOperation({ summary: 'Cargar un remito nuevo (solo ADMIN)' })
+  crear(@Body() dto: CrearRemitoDto, @UsuarioActual() usuario: UsuarioToken) {
+    return this.service.crear(dto, usuario.id);
   }
 
   @Patch(':numero')
-  @ApiOperation({ summary: 'Actualizar campos de un remito' })
-  actualizar(@Param('numero') numero: string, @Body() dto: ActualizarRemitoDto) {
-    return this.service.actualizar(numero, dto);
+  @Roles('ADMIN')
+  @ApiOperation({ summary: 'Actualizar campos de un remito (solo ADMIN)' })
+  actualizar(
+    @Param('numero') numero: string,
+    @Body() dto: ActualizarRemitoDto,
+    @UsuarioActual() usuario: UsuarioToken,
+  ) {
+    return this.service.actualizar(numero, dto, usuario.id);
   }
 }

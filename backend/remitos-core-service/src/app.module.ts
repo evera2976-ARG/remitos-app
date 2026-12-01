@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { AuthModule } from './auth/auth.module';
 import { CatalogosModule } from './catalogos/catalogos.module';
 import { AuditoriaModule } from './auditoria/auditoria.module';
 import { ConsultasModule } from './consultas/consultas.module';
@@ -11,6 +12,7 @@ import { RemitosModule } from './remitos/remitos.module';
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     PrismaModule,
+    AuthModule,
     AuditoriaModule,
     FeriadosModule,
     CatalogosModule,

@@ -1,11 +1,13 @@
 import { Body, Controller, Get, Post, Query } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { Roles } from '../auth/auth.decorators';
 import { CrearAfiliadoDto, CrearMedicamentoDto } from './catalogos.dto';
 import { CatalogosService } from './catalogos.service';
 
 const aNumero = (v?: string) => (v ? Number(v) : undefined);
 
 @ApiTags('catalogos')
+@ApiBearerAuth()
 @Controller()
 export class CatalogosController {
   constructor(private readonly service: CatalogosService) {}
@@ -26,6 +28,7 @@ export class CatalogosController {
   }
 
   @Post('afiliados')
+  @Roles('ADMIN')
   crearAfiliado(@Body() dto: CrearAfiliadoDto) {
     return this.service.crearAfiliado(dto);
   }
@@ -36,6 +39,7 @@ export class CatalogosController {
   }
 
   @Post('medicamentos')
+  @Roles('ADMIN')
   crearMedicamento(@Body() dto: CrearMedicamentoDto) {
     return this.service.crearMedicamento(dto);
   }

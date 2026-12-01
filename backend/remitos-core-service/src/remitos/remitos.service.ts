@@ -79,7 +79,7 @@ export class RemitosService {
     return filas.map((r) => aVista(r, feriados, hoy));
   }
 
-  async crear(dto: CrearRemitoDto) {
+  async crear(dto: CrearRemitoDto, usuarioId?: number) {
     const numero = normalizarNumeroRemito(dto.numero);
     if (!this.regex.test(numero)) {
       throw new BadRequestException(
@@ -104,12 +104,12 @@ export class RemitosService {
     await this.auditoria.registrar('CREAR', creado.id, {
       estado: estadoEfectivo({ ...resto, farmacia }, resto.estadoManual),
       items: (items ?? []).length,
-    });
+    }, usuarioId);
 
     return aVista(creado, await this.feriados.comoConjunto(), hoyIso(this.zona));
   }
 
-  async actualizar(numeroCrudo: string, dtoCompleto: ActualizarRemitoDto) {
+  async actualizar(numeroCrudo: string, dtoCompleto: ActualizarRemitoDto, usuarioId?: number) {
     const { items, ...dto } = dtoCompleto;
     const numero = normalizarNumeroRemito(numeroCrudo);
     const actual = await this.repo.buscarPorNumero(numero);
@@ -159,7 +159,7 @@ export class RemitosService {
     );
     await this.auditoria.registrar('ACTUALIZAR', actual.id, {
       cambios: cambios.map((c) => ({ ...c })),
-    });
+    }, usuarioId);
 
     return {
       ...aVista(actualizado, await this.feriados.comoConjunto(), hoyIso(this.zona)),

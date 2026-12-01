@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService, mensajeDeError } from '../core/api.service';
+import { AuthService } from '../core/auth.service';
 import { CAMPOS, EventoAuditoria, REGEX_REMITO, Remito } from '../core/models';
 
 @Component({
@@ -53,11 +54,15 @@ import { CAMPOS, EventoAuditoria, REGEX_REMITO, Remito } from '../core/models';
       <div class="grid">
         @for (c of campos; track c.clave) {
           <label>{{ c.etiqueta }}
-            <input [type]="c.tipo" [(ngModel)]="form[c.clave]" [class.filled]="original[c.clave] !== '' && original[c.clave] !== null && original[c.clave] !== undefined" />
+            <input [type]="c.tipo"  [(ngModel)]="form[c.clave]" [disabled]="!auth.esAdmin()" [class.filled]="original[c.clave] !== '' && original[c.clave] !== null && original[c.clave] !== undefined" />
           </label>
         }
       </div>
-      <button class="btn" (click)="guardar(r)">Guardar cambios</button>
+      @if (auth.esAdmin()) {
+        <button class="btn" (click)="guardar(r)">Guardar cambios</button>
+      } @else {
+        <p class="aviso">Tu usuario es de solo lectura: no puede modificar remitos.</p>
+      }
 
       <h3>Historial de cambios</h3>
       @if (historial().length === 0) {
@@ -65,11 +70,12 @@ import { CAMPOS, EventoAuditoria, REGEX_REMITO, Remito } from '../core/models';
       } @else {
         <div class="tabla-wrap">
           <table>
-            <thead><tr><th>Fecha</th><th>Acción</th><th>Detalle</th></tr></thead>
+            <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Detalle</th></tr></thead>
             <tbody>
               @for (e of historial(); track e.id) {
                 <tr>
                   <td>{{ e.fecha | date: 'dd/MM/yyyy HH:mm' }}</td>
+                  <td>{{ e.usuario?.nombre ?? '—' }}</td>
                   <td>{{ e.accion === 'CREAR' ? 'Alta' : 'Modificación' }}</td>
                   <td style="white-space:normal">{{ detalle(e) }}</td>
                 </tr>
@@ -83,6 +89,7 @@ import { CAMPOS, EventoAuditoria, REGEX_REMITO, Remito } from '../core/models';
 })
 export class BuscarComponent {
   private readonly api = inject(ApiService);
+  readonly auth = inject(AuthService);
   campos = CAMPOS;
   numero = '';
   remito = signal<Remito | null>(null);

@@ -15,22 +15,43 @@
             "outputPath": "dist/remitos-web",
             "index": "src/index.html",
             "browser": "src/main.ts",
-            "polyfills": ["zone.js"],
+            "polyfills": [
+              "zone.js"
+            ],
             "tsConfig": "tsconfig.app.json",
-            "styles": ["src/styles.css"]
+            "styles": [
+              "src/styles.css"
+            ]
           },
           "configurations": {
-            "production": { "outputHashing": "all" },
-            "development": { "optimization": false, "sourceMap": true }
+            "production": {
+              "outputHashing": "all",
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.prod.ts"
+                }
+              ]
+            },
+            "development": {
+              "optimization": false,
+              "sourceMap": true
+            }
           },
           "defaultConfiguration": "production"
         },
         "serve": {
           "builder": "@angular-devkit/build-angular:dev-server",
-          "options": { "port": 5301 },
+          "options": {
+            "port": 5301
+          },
           "configurations": {
-            "production": { "buildTarget": "remitos-web:build:production" },
-            "development": { "buildTarget": "remitos-web:build:development" }
+            "production": {
+              "buildTarget": "remitos-web:build:production"
+            },
+            "development": {
+              "buildTarget": "remitos-web:build:development"
+            }
           },
           "defaultConfiguration": "development"
         }
