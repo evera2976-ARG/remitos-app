@@ -59,16 +59,35 @@ npm run dev            # levanta la base, la API (5002) y el frontend (5301)
 
 Abrir `http://localhost:5301`. Swagger: `http://localhost:5002/remitos-back/api`.
 
-**Stack completo con Docker** (base + backend + frontend, sin instalar Node)
+**Stack completo con Docker** (base + backend + frontend) — en cualquier máquina
+
+Solo hace falta **Docker** (Docker Desktop en Windows/Mac; Docker Engine con Compose en Linux) y git.
+No se necesita instalar Node ni PostgreSQL.
 
 ```bash
-npm run docker:up      # construye y levanta todo
-npm run docker:seed    # carga los datos de demo (solo la primera vez)
+git clone https://github.com/evera2976-ARG/remitos-app.git
+cd remitos-app
+
+# Construir y levantar todo (la primera vez tarda por la construcción de las imágenes)
+docker compose -f remitos-docker/docker-compose.yml --profile full up -d --build
+
+# Cargar los datos de demo (solo la primera vez)
+docker compose -f remitos-docker/docker-compose.yml --profile full run --rm backend npx ts-node prisma/seed.ts
 ```
 
-Abrir `http://localhost:4301`. Swagger: `http://localhost:4013/remitos-back/api`.
-Para apagar: `npm run docker:down`. nginx sirve el frontend y redirige `/remitos-back` al backend (mismo origen, sin CORS).
-Antes de publicar en internet, definir `JWT_SECRET` y cambiar las claves de demo.
+Si además tenés Node instalado, los atajos equivalentes son `npm run docker:up`, `npm run docker:seed` y `npm run docker:down`.
+
+- Aplicación: `http://localhost:4301` · Swagger: `http://localhost:4013/remitos-back/api`
+- Apagar: `docker compose -f remitos-docker/docker-compose.yml --profile full down`
+- nginx sirve el frontend y redirige `/remitos-back` al backend (mismo origen, sin CORS).
+
+Para tener en cuenta:
+
+- **Los datos no viajan entre máquinas**: la base vive en un volumen de Docker local. En otra PC se empieza con la base vacía más los datos de demo del seed (todos ficticios).
+- **Puertos libres necesarios**: 4301 (frontend), 4013 (API) y 5432 (PostgreSQL).
+- Las imágenes base (`node`, `nginx`, `postgres`) son multi-arquitectura: funciona en x86 y en Macs con chip Apple.
+- Correrlo en otra máquina no lo publica en internet. Desde otro dispositivo de la misma red se accede con `http://IP-DE-LA-PC:4301`.
+- **Antes de publicarlo en internet**: definir `JWT_SECRET` y cambiar las claves de los usuarios de demo.
 
 **Comandos sueltos** (en `backend/remitos-core-service`)
 
@@ -166,3 +185,14 @@ KPIs for delay and total duration in business days. Originally built on Google
 Sheets + Apps Script, now being migrated to NestJS + PostgreSQL + Angular.
 See the Spanish section for setup; Swagger is served at
 `http://localhost:5002/remitos-back/api`. All sample data is fictitious.
+
+**Run it anywhere with Docker only** (no Node or PostgreSQL needed):
+
+```bash
+git clone https://github.com/evera2976-ARG/remitos-app.git && cd remitos-app
+docker compose -f remitos-docker/docker-compose.yml --profile full up -d --build
+docker compose -f remitos-docker/docker-compose.yml --profile full run --rm backend npx ts-node prisma/seed.ts
+```
+
+Then open `http://localhost:4301` (demo users: `admin@demo.com` / `lectura@demo.com`, password `Demo1234!`).
+Data lives in a local Docker volume, so each machine starts with the fictitious seed data.
