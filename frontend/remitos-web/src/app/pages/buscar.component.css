@@ -1,0 +1,82 @@
+.busqueda { display: flex; gap: 8px; max-width: 640px; }
+
+.busqueda input { flex: 1; font-size: 1.05rem; padding: 12px 14px; }
+
+.opciones { display: flex; flex-direction: column; margin: 16px 0; background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-m); max-width: 640px; }
+
+.opciones > p { padding: 12px 16px; color: var(--suave); border-bottom: 1px solid var(--linea); }
+
+.opcion { display: flex; align-items: center; gap: 16px; padding: 10px 16px; border-bottom: 1px solid var(--linea); }
+
+.opcion:last-child { border-bottom: 0; }
+
+.opcion .btn { padding: 6px 12px; }
+
+.opcion .quien { flex: 1; color: var(--suave); }
+
+.ficha-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+
+.numero { font-size: 1.75rem; font-weight: 650; letter-spacing: 0.01em; }
+
+.circuito {
+  list-style: none; margin: 0; padding: 8px 0 0;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.circuito li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; color: var(--suave); font-size: 0.85rem; }
+
+.circuito li::before {
+  content: ""; position: absolute; top: 9px; left: -50%; width: 100%; height: 3px;
+  background: var(--linea); z-index: 0;
+}
+
+.circuito li:first-child::before { display: none; }
+
+.circuito .punto { position: relative; z-index: 1; width: 21px; height: 21px; border-radius: 50%; background: var(--bg); border: 3px solid var(--linea); }
+
+.circuito li.hecho { color: var(--texto); }
+
+.circuito li.hecho::before, .circuito li.actual::before { background: var(--accion-h); transform-origin: left; animation: avanzar 0.7s ease-out both; }
+
+.circuito li.hecho .punto { background: var(--accion-h); border-color: var(--accion-h); }
+
+.circuito li.actual { color: var(--texto); font-weight: 650; }
+
+.circuito li.actual .punto { border-color: var(--accion-h); background: var(--bg); box-shadow: 0 0 0 4px rgba(69, 132, 242, 0.25); }
+
+.circuito.excepcion li { opacity: 0.45; }
+
+@keyframes avanzar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+.datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px 24px; margin: 0; }
+
+.datos div { display: flex; flex-direction: column; gap: 2px; }
+
+.datos dt { color: var(--suave); font-size: 0.85rem; }
+
+.datos dd { margin: 0; font-weight: 600; }
+
+.historial { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+
+.historial li { display: grid; grid-template-columns: 170px 1fr; gap: 4px 16px; padding: 12px 0; border-bottom: 1px solid var(--linea); }
+
+.historial li:last-child { border-bottom: 0; }
+
+.historial .cuando { display: flex; flex-direction: column; color: var(--suave); font-size: 0.85rem; }
+
+.historial .cuando b { color: var(--texto); font-weight: 600; }
+
+.historial .que { display: flex; flex-direction: column; gap: 2px; }
+
+.historial .tipo { font-weight: 600; }
+
+.historial .detalle { color: var(--suave); }
+
+@media (max-width: 860px) {
+  .historial li { grid-template-columns: 1fr; }
+  .circuito li { font-size: 0.75rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .circuito li.hecho::before, .circuito li.actual::before { animation: none; }
+}

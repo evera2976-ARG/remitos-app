@@ -177,7 +177,8 @@ export function esEstadoGeneral(valor: string): valor is EstadoGeneral {
   return (ESTADOS_GENERALES as readonly string[]).includes(valor);
 }
 
-export type Situacion = 'SIN_PRESENTAR' | 'SIN_DURACION';
+export const SITUACIONES = ['SIN_PRESENTAR', 'SIN_DURACION'] as const;
+export type Situacion = (typeof SITUACIONES)[number];
 
 export interface FiltroEstados {
   estado?: EstadoRemito;

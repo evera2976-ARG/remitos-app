@@ -1,0 +1,85 @@
+<div class="cabecera">
+  <h1>Cargar remito nuevo</h1>
+  <p>Completá los datos del pedido. Solo el número es obligatorio.</p>
+</div>
+
+<div class="ficha">
+  <section class="panel">
+    <h3>Número de remito</h3>
+    <label>Dígitos finales o número completo
+      <input [(ngModel)]="numero" placeholder="Ej: 365 o R120900000365" />
+    </label>
+    @if (numero && formatoOk()) { <p class="mensaje ok">Se cargará como {{ completo() }}</p> }
+    @if (numero && !formatoOk()) { <p class="mensaje aviso">Formato inválido: R1209 + 8 dígitos.</p> }
+  </section>
+
+  <section class="panel">
+    <h3>Punto de dispensa y afiliado</h3>
+    <div class="campos">
+      <label>Punto de dispensa
+        <select [(ngModel)]="farmaciaId">
+          <option [ngValue]="null">—</option>
+          @for (f of farmacias(); track f.id) { <option [ngValue]="f.id">{{ f.nombre }}</option> }
+        </select>
+      </label>
+      <label>Afiliado
+        <select [(ngModel)]="afiliadoId">
+          <option [ngValue]="null">—</option>
+          @for (a of afiliados(); track a.id) { <option [ngValue]="a.id">{{ a.nombre }} · {{ a.obraSocial.nombre }}</option> }
+        </select>
+      </label>
+    </div>
+    <details>
+      <summary>¿No está el afiliado? Crear uno nuevo</summary>
+      <div class="campos" style="margin-top:12px">
+        <label>Nombre <input [(ngModel)]="nuevoAfiliado" /></label>
+        <label>Obra social
+          <select [(ngModel)]="nuevaObra">
+            <option [ngValue]="null">—</option>
+            @for (o of obras(); track o.id) { <option [ngValue]="o.id">{{ o.nombre }}</option> }
+          </select>
+        </label>
+      </div>
+      <div class="acciones" style="margin-top:12px">
+        <button class="btn suave" [disabled]="!nuevoAfiliado || !nuevaObra" (click)="crearAfiliado()">Crear afiliado</button>
+      </div>
+    </details>
+  </section>
+
+  <section class="panel">
+    <h3>Seguimiento</h3>
+    <div class="campos">
+      @for (c of campos; track c.clave) {
+        <label>{{ c.etiqueta }}
+          <input [type]="c.tipo" [(ngModel)]="datos[c.clave]" />
+        </label>
+      }
+    </div>
+  </section>
+
+  <section class="panel">
+    <h3>Medicamentos</h3>
+    @for (it of items; track $index) {
+      <div class="campos item-fila">
+        <label>Medicamento
+          <select [(ngModel)]="it.medicamentoId">
+            <option [ngValue]="0">—</option>
+            @for (m of medicamentos(); track m.id) { <option [ngValue]="m.id">{{ m.sku }} · {{ m.nombre }}</option> }
+          </select>
+        </label>
+        <label>Cantidad <input type="number" min="1" [(ngModel)]="it.cantidad" /></label>
+        <label>Serie de trazabilidad <input [(ngModel)]="it.serieTrazabilidad" /></label>
+        <button class="btn suave" (click)="quitar($index)">Quitar</button>
+      </div>
+    }
+    <div class="acciones">
+      <button class="btn suave" (click)="agregar()">+ Agregar medicamento</button>
+    </div>
+  </section>
+
+  <div class="acciones">
+    <button class="btn" [disabled]="!formatoOk() || guardando()" (click)="guardar()">Guardar remito</button>
+  </div>
+  @if (ok()) { <p class="mensaje ok">{{ ok() }}</p> }
+  @if (error()) { <p class="mensaje error">{{ error() }}</p> }
+</div>

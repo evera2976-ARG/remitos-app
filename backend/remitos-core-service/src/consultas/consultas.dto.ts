@@ -1,13 +1,15 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsIn, IsInt, IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsEnum, IsIn, IsInt, IsOptional, IsString } from 'class-validator';
 import {
   ESTADOS_GENERALES,
   ESTADOS_REMITO,
   EstadoGeneral,
   EstadoRemito,
   Situacion,
+  SITUACIONES,
 } from '../domain';
+import { OrdenConsultaEnum } from './model/consulta-service.enum';
 
 export class ConsultaQueryDto {
   @ApiPropertyOptional({ enum: ESTADOS_REMITO })
@@ -20,9 +22,9 @@ export class ConsultaQueryDto {
   @IsIn(ESTADOS_GENERALES as readonly string[])
   estadoGeneral?: EstadoGeneral;
 
-  @ApiPropertyOptional({ enum: ['SIN_PRESENTAR', 'SIN_DURACION'] })
+  @ApiPropertyOptional({ enum: SITUACIONES })
   @IsOptional()
-  @IsIn(['SIN_PRESENTAR', 'SIN_DURACION'])
+  @IsIn(SITUACIONES as readonly string[])
   situacion?: Situacion;
 
   @ApiPropertyOptional()
@@ -42,8 +44,8 @@ export class ConsultaQueryDto {
   @IsString()
   texto?: string;
 
-  @ApiPropertyOptional({ enum: ['reciente', 'demora', 'duracion'], default: 'reciente' })
+  @ApiPropertyOptional({ enum: OrdenConsultaEnum, default: OrdenConsultaEnum.RECIENTE })
   @IsOptional()
-  @IsIn(['reciente', 'demora', 'duracion'])
-  orden?: 'reciente' | 'demora' | 'duracion';
+  @IsEnum(OrdenConsultaEnum)
+  orden?: OrdenConsultaEnum;
 }

@@ -6,6 +6,8 @@ import { FeriadosService } from '../feriados/feriados.service';
 import { aVista } from '../remitos/remito.mapper';
 import { RemitosRepository } from '../remitos/remitos.repository';
 import { ConsultaQueryDto } from './consultas.dto';
+import { OrdenConsultaEnum } from './model/consulta-service.enum';
+import { ConsultaScreenModel } from './model/consulta-service.model';
 
 @Injectable()
 export class ConsultasService {
@@ -19,12 +21,12 @@ export class ConsultasService {
     this.zona = config.get<string>('TIMEZONE') ?? 'America/Argentina/Buenos_Aires';
   }
 
-  async consultar(q: ConsultaQueryDto) {
+  async consultar(q: ConsultaQueryDto): Promise<ConsultaScreenModel> {
     const estados = resolverEstadosFiltro(q);
 
     // Filtros contradictorios: no puede haber resultados.
     if (estados && estados.length === 0) {
-      return { total: 0, kpis: calcularKpis([]), items: [] };
+      return new ConsultaScreenModel({ total: 0, kpis: calcularKpis([]), items: [] });
     }
 
     const where: Prisma.RemitoWhereInput = {};
@@ -65,14 +67,14 @@ export class ConsultasService {
     const kpis = calcularKpis(items.map((i) => i.duracionHabiles));
 
     const nulosAlFinal = (v: number | null) => v ?? -1;
-    if (q.orden === 'demora') {
+    if (q.orden === OrdenConsultaEnum.DEMORA) {
       items.sort((a, b) => nulosAlFinal(b.demoraDias) - nulosAlFinal(a.demoraDias));
-    } else if (q.orden === 'duracion') {
+    } else if (q.orden === OrdenConsultaEnum.DURACION) {
       items.sort(
         (a, b) => nulosAlFinal(b.duracionHabiles) - nulosAlFinal(a.duracionHabiles),
       );
     }
 
-    return { total: items.length, kpis, items };
+    return new ConsultaScreenModel({ total: items.length, kpis, items });
   }
 }

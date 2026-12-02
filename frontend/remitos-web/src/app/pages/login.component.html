@@ -1,0 +1,29 @@
+<main class="login-page">
+  <section class="login-card">
+    <div class="brand-block">
+      <span class="brand-logo">R</span>
+      <h1>Gestión de remitos</h1>
+      <p class="subtitle">Ingresá con tu cuenta para continuar</p>
+    </div>
+
+    <form class="login-form" (ngSubmit)="entrar()">
+      <label for="email">Email</label>
+      <input id="email" type="email" name="email" [(ngModel)]="email" autocomplete="username" placeholder="nombre&#64;empresa.com" required />
+
+      <label for="password">Contraseña</label>
+      <input id="password" type="password" name="password" [(ngModel)]="password" autocomplete="current-password" placeholder="Tu contraseña" required />
+
+      @if (error()) { <p class="error-text">{{ error() }}</p> }
+
+      <button type="submit" [disabled]="cargando() || !email || !password">
+        {{ cargando() ? 'Ingresando…' : 'Ingresar' }}
+      </button>
+    </form>
+
+    <footer class="login-footer">
+      <p class="program-name">Cuentas de demostración</p>
+      <p>admin&#64;demo.com puede editar · lectura&#64;demo.com solo consulta</p>
+      <p>Clave: Demo1234!</p>
+    </footer>
+  </section>
+</main>

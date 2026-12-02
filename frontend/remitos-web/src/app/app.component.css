@@ -1,0 +1,66 @@
+.shell {
+  display: grid;
+  grid-template-columns: var(--riel) minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.shell.sin-sesion { grid-template-columns: minmax(0, 1fr); }
+
+.riel {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: 22px 16px;
+  background: #081529;
+  border-right: 1px solid var(--linea);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+.marca { display: flex; align-items: center; gap: 10px; color: var(--texto); text-decoration: none; padding: 0 8px; }
+
+.marca-logo {
+  display: grid; place-items: center;
+  width: 34px; height: 34px;
+  background: var(--accion); border-radius: var(--r-m);
+  font-weight: 700;
+}
+
+.marca-nombre { font-weight: 650; font-size: 1.05rem; }
+
+.nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+
+.nav a {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 12px;
+  color: var(--suave);
+  text-decoration: none;
+  border-radius: var(--r-m);
+  border-left: 3px solid transparent;
+}
+
+.nav a:hover { background: var(--superficie); color: var(--texto); }
+
+.nav a.activo { background: var(--superficie); color: var(--texto); border-left-color: var(--accion-h); }
+
+.nav svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.usuario { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-top: 1px solid var(--linea); }
+
+.usuario-datos { display: flex; flex-direction: column; }
+
+.usuario-datos span { color: var(--suave); font-size: 0.85rem; }
+
+.contenido { padding: 32px clamp(16px, 4vw, 48px) 64px; max-width: 1200px; width: 100%; }
+
+.sin-sesion .contenido { margin: 0 auto; }
+
+@media (max-width: 860px) {
+  .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .riel { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; border-right: 0; border-bottom: 1px solid var(--linea); }
+  .nav { flex-direction: row; flex: 1 1 100%; order: 3; overflow-x: auto; }
+  .nav a { border-left: 0; border-bottom: 3px solid transparent; white-space: nowrap; }
+  .nav a.activo { border-bottom-color: var(--accion-h); }
+  .usuario { flex-direction: row; align-items: center; margin-left: auto; border-top: 0; padding: 0; }
+}

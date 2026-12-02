@@ -1,96 +1,23 @@
 import { Component, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { ApiService, mensajeDeError } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
+import { PASOS, PasoPipe, TonoPipe } from '../core/ui';
 import { CAMPOS, EventoAuditoria, REGEX_REMITO, Remito } from '../core/models';
 
 @Component({
   selector: 'app-buscar',
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe],
-  template: `
-    <a routerLink="/" class="volver">← Volver</a>
-    <h2>Buscar / actualizar remito</h2>
-
-    <div class="search-row">
-      <input [(ngModel)]="numero" placeholder="Últimos dígitos o número completo (ej: 365)" (keyup.enter)="buscar()" autofocus />
-      <button class="btn" (click)="buscar()">Buscar</button>
-    </div>
-    @if (opciones().length) {
-      <div class="resumen">
-        <p>Hay {{ opciones().length }} remitos que terminan en «{{ numero }}». Elegí uno:</p>
-        @for (o of opciones(); track o.id) {
-          <p><button class="btn" (click)="elegir(o)">{{ o.numero }}</button>
-            {{ o.afiliado?.nombre ?? 'sin afiliado' }} · {{ o.estado ?? '—' }}</p>
-        }
-      </div>
-    }
-    @if (error()) { <p class="error">{{ error() }}</p> }
-    @if (ok()) { <p class="ok">{{ ok() }}</p> }
-
-    @if (remito(); as r) {
-      <section class="resumen">
-        <h3>{{ r.numero }}</h3>
-        <p><b>Estado:</b> {{ r.estado ?? '—' }} · <b>General:</b> {{ r.estadoGeneral ?? '—' }}</p>
-        <p><b>Punto de dispensa:</b> {{ r.farmacia?.nombre ?? '—' }} ({{ r.localidad }}, {{ r.provincia }})</p>
-        <p><b>Afiliado:</b> {{ r.afiliado ? r.afiliado.nombre + ' · ' + r.afiliado.obraSocial : '—' }}</p>
-        @if (r.items.length) {
-          <table>
-            <thead><tr><th>SKU</th><th>Medicamento</th><th>Cant.</th><th>Serie de trazabilidad</th></tr></thead>
-            <tbody>
-              @for (it of r.items; track it.id) {
-                <tr><td>{{ it.sku }}</td><td>{{ it.medicamento }}</td><td>{{ it.cantidad }}</td><td>{{ it.serieTrazabilidad ?? '—' }}</td></tr>
-              }
-            </tbody>
-          </table>
-        }
-        @if (r.presentado) { <p><b>Presentado el:</b> {{ r.fechaPresentacion }}</p> }
-        @if (r.demoraDias !== null) { <p><b>Demora:</b> {{ r.demoraDias }} días</p> }
-        @if (r.duracionHabiles !== null) { <p><b>Duración total:</b> {{ r.duracionHabiles }} días hábiles</p> }
-      </section>
-
-      <div class="grid">
-        @for (c of campos; track c.clave) {
-          <label>{{ c.etiqueta }}
-            <input [type]="c.tipo"  [(ngModel)]="form[c.clave]" [disabled]="!auth.esAdmin()" [class.filled]="original[c.clave] !== '' && original[c.clave] !== null && original[c.clave] !== undefined" />
-          </label>
-        }
-      </div>
-      @if (auth.esAdmin()) {
-        <button class="btn" (click)="guardar(r)">Guardar cambios</button>
-      } @else {
-        <p class="aviso">Tu usuario es de solo lectura: no puede modificar remitos.</p>
-      }
-
-      <h3>Historial de cambios</h3>
-      @if (historial().length === 0) {
-        <p class="aviso">Sin movimientos registrados.</p>
-      } @else {
-        <div class="tabla-wrap">
-          <table>
-            <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Detalle</th></tr></thead>
-            <tbody>
-              @for (e of historial(); track e.id) {
-                <tr>
-                  <td>{{ e.fecha | date: 'dd/MM/yyyy HH:mm' }}</td>
-                  <td>{{ e.usuario?.nombre ?? '—' }}</td>
-                  <td>{{ e.accion === 'CREAR' ? 'Alta' : 'Modificación' }}</td>
-                  <td style="white-space:normal">{{ detalle(e) }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      }
-    }
-  `,
+  imports: [FormsModule, DatePipe, PasoPipe, TonoPipe],
+  templateUrl: './buscar.component.html',
+  styleUrls: ['./buscar.component.css'],
 })
 export class BuscarComponent {
   private readonly api = inject(ApiService);
   readonly auth = inject(AuthService);
   campos = CAMPOS;
+  pasos = PASOS;
   numero = '';
   remito = signal<Remito | null>(null);
   form: Record<string, any> = {};

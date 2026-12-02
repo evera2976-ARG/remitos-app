@@ -9,6 +9,12 @@ import {
   isoADate,
   tipoConformidad,
 } from '../domain';
+import {
+  AfiliadoRefModel,
+  FarmaciaRefModel,
+  RemitoItemModel,
+  RemitoVistaModel,
+} from './model/remito-service.model';
 
 /** Relaciones que se cargan siempre junto con el remito. */
 export const INCLUDE_REMITO = {
@@ -42,7 +48,7 @@ export function fechasADate(dto: object) {
 const iso = (d: Date | null): IsoDate | null => (d ? dateAIso(d) : null);
 
 /** Representación que devuelve la API: datos + campos derivados. */
-export function aVista(r: RemitoCompleto, feriados: ReadonlySet<IsoDate>, hoy: IsoDate) {
+export function aVista(r: RemitoCompleto, feriados: ReadonlySet<IsoDate>, hoy: IsoDate): RemitoVistaModel {
   const fechaRemito = iso(r.fechaRemito);
   const fechaPresentacion = iso(r.fechaPresentacion);
   const nombreFarmacia = r.farmacia?.nombre ?? null;
@@ -50,32 +56,35 @@ export function aVista(r: RemitoCompleto, feriados: ReadonlySet<IsoDate>, hoy: I
   const estado = estadoEfectivo({ ...r, farmacia: nombreFarmacia }, r.estadoManual);
   const general = derivarEstadoGeneral(estado);
 
-  return {
+  return new RemitoVistaModel({
     id: r.id,
     numero: r.numero,
     estado,
     estadoGeneral: general,
     tipoConformidad: tipoConformidad(nombreFarmacia),
     presentado: estado === 'PRESENTADO',
-    farmacia: r.farmacia ? { id: r.farmacia.id, nombre: r.farmacia.nombre } : null,
+    farmacia: r.farmacia ? new FarmaciaRefModel({ id: r.farmacia.id, nombre: r.farmacia.nombre }) : null,
     // La hoja mostraba "-" cuando la farmacia no se encontraba.
     localidad: r.farmacia?.localidad?.nombre ?? '-',
     provincia: r.farmacia?.localidad?.provincia.nombre ?? '-',
     afiliado: r.afiliado
-      ? {
+      ? new AfiliadoRefModel({
           id: r.afiliado.id,
           nombre: r.afiliado.nombre,
           obraSocial: r.afiliado.obraSocial.nombre,
-        }
+        })
       : null,
-    items: r.items.map((it) => ({
-      id: it.id,
-      medicamentoId: it.medicamentoId,
-      sku: it.medicamento.sku,
-      medicamento: it.medicamento.nombre,
-      cantidad: it.cantidad,
-      serieTrazabilidad: it.serieTrazabilidad,
-    })),
+    items: r.items.map(
+      (it) =>
+        new RemitoItemModel({
+          id: it.id,
+          medicamentoId: it.medicamentoId,
+          sku: it.medicamento.sku,
+          medicamento: it.medicamento.nombre,
+          cantidad: it.cantidad,
+          serieTrazabilidad: it.serieTrazabilidad,
+        }),
+    ),
     fechaRemito,
     fechaRecupero: iso(r.fechaRecupero),
     fechaPv: iso(r.fechaPv),
@@ -92,7 +101,7 @@ export function aVista(r: RemitoCompleto, feriados: ReadonlySet<IsoDate>, hoy: I
     detalleInconvenientes: r.detalleInconvenientes,
     demoraDias: calcularDemoraDias({ estado, fechaRemito }, hoy),
     duracionHabiles: calcularDuracionHabiles({ estado, fechaRemito, fechaPresentacion }, feriados),
-  };
+  });
 }
 
-export type RemitoVista = ReturnType<typeof aVista>;
+export type RemitoVista = RemitoVistaModel;

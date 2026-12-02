@@ -13,6 +13,8 @@ Usuario → Angular → NestJS (`remitos-core-service`) → PostgreSQL
 
 - `backend/remitos-core-service`: API REST. Capas **controller → service → repository**;
   las reglas de negocio viven en `src/domain` como funciones puras con tests.
+  Cada módulo separa: `dto/` (lo que entra, validado), `model/` (contrato de lo que sale hacia el front)
+  y `*.enum.ts` (valores fijos).
 - `frontend/remitos-web`: Angular 18 (standalone). `cd frontend/remitos-web && npm install && npm start` → http://localhost:5301
 - `remitos-docker`: PostgreSQL y, con el perfil `full`, el backend.
 - `apps-script`: el sistema original en Google Sheets.

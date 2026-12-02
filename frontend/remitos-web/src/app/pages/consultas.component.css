@@ -1,0 +1,21 @@
+.filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; align-items: end; margin-bottom: 20px; }
+
+.filtros .texto { grid-column: span 2; }
+
+.kpis {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--r-l);
+  margin-bottom: 20px; overflow: hidden;
+}
+
+.kpi { display: flex; flex-direction: column; gap: 2px; padding: 16px 22px; border-left: 1px solid var(--linea); }
+
+.kpi:first-child { border-left: 0; }
+
+.kpi span { color: var(--suave); font-size: 0.85rem; }
+
+.kpi b { font-size: 1.9rem; font-weight: 650; line-height: 1.2; }
+
+@media (max-width: 860px) {
+  .filtros .texto { grid-column: auto; }
+}

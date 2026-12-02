@@ -1,0 +1,80 @@
+<div class="cabecera">
+  <h1>Consultas</h1>
+  <p>Listado filtrable con demoras y duración en días hábiles.</p>
+</div>
+
+<div class="filtros">
+  <label>Estado
+    <select [(ngModel)]="f.estado">
+      <option value="">Todos</option>
+      @for (e of estados; track e) { <option [value]="e">{{ e }}</option> }
+    </select>
+  </label>
+  <label>Estado general
+    <select [(ngModel)]="f.estadoGeneral">
+      <option value="">Todos</option>
+      @for (e of generales; track e) { <option [value]="e">{{ e }}</option> }
+    </select>
+  </label>
+  <label>Situación
+    <select [(ngModel)]="f.situacion">
+      <option value="">Todas</option>
+      <option value="SIN_PRESENTAR">Sin presentar</option>
+      <option value="SIN_DURACION">Presentado sin duración medible</option>
+    </select>
+  </label>
+  <label>Inconvenientes
+    <select [(ngModel)]="f.inconvenientes">
+      <option value="">Todos</option>
+      <option value="true">Con inconvenientes</option>
+      <option value="false">Sin inconvenientes</option>
+    </select>
+  </label>
+  <label>Orden
+    <select [(ngModel)]="f.orden">
+      <option value="reciente">Más recientes</option>
+      <option value="demora">Mayor demora</option>
+      <option value="duracion">Mayor duración</option>
+    </select>
+  </label>
+  <label class="texto">Buscar
+    <input [(ngModel)]="f.texto" placeholder="Remito, afiliado, OC, serie, SKU…" (keyup.enter)="consultar()" />
+  </label>
+  <button class="btn" (click)="consultar()">Consultar</button>
+</div>
+
+@if (error()) { <p class="mensaje error">{{ error() }}</p> }
+
+@if (res(); as r) {
+  <div class="kpis">
+    <div class="kpi"><span>Remitos</span><b>{{ r.total }}</b></div>
+    <div class="kpi"><span>Duración promedio (hábiles)</span><b>{{ r.kpis.promedio ?? '—' }}</b></div>
+    <div class="kpi"><span>Duración máxima (hábiles)</span><b>{{ r.kpis.maximo ?? '—' }}</b></div>
+    <div class="kpi"><span>Medidos</span><b>{{ r.kpis.cantidad }}</b></div>
+  </div>
+
+  <div class="tabla-wrap">
+    <table>
+      <thead>
+        <tr><th>Remito</th><th>Afiliado</th><th>Farmacia</th><th>Fecha remito</th><th>Estado general</th><th>Estado</th>
+          <th class="num">Demora (d)</th><th class="num">Duración (háb.)</th><th>Observaciones</th><th>Inconv.</th></tr>
+      </thead>
+      <tbody>
+        @for (i of r.items; track i.id) {
+          <tr>
+            <td>{{ i.numero }}</td>
+            <td>{{ i.afiliado?.nombre ?? '—' }}</td>
+            <td>{{ i.farmacia?.nombre ?? '—' }}</td>
+            <td>{{ i.fechaRemito ?? '—' }}</td>
+            <td><span class="badge" [attr.data-tono]="i.estadoGeneral | tono">{{ i.estadoGeneral ?? '—' }}</span></td>
+            <td>{{ i.estado ?? '—' }}</td>
+            <td class="num" [class.alerta]="(i.demoraDias ?? 0) >= 15" [class.atencion]="(i.demoraDias ?? 0) >= 7 && (i.demoraDias ?? 0) < 15">{{ i.demoraDias ?? '—' }}</td>
+            <td class="num" [class.alerta]="(i.duracionHabiles ?? 0) >= 10" [class.atencion]="(i.duracionHabiles ?? 0) >= 5 && (i.duracionHabiles ?? 0) < 10">{{ i.duracionHabiles ?? '—' }}</td>
+            <td>{{ i.obsRed ?? '' }}</td>
+            <td>{{ i.inconvenientes ? 'Sí' : 'No' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

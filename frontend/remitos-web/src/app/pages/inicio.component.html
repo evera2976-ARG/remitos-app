@@ -1,0 +1,20 @@
+<div class="cabecera">
+  <h1>Gestión de remitos</h1>
+  <p>Seguimiento de pedidos, entregas y presentaciones.</p>
+</div>
+<div class="accesos">
+  <a class="acceso" routerLink="/buscar">
+    <h3>Buscar / actualizar</h3>
+    <p>Encontrá un remito y actualizá su seguimiento</p>
+  </a>
+  @if (auth.esAdmin()) {
+    <a class="acceso" routerLink="/nuevo">
+      <h3>Cargar remito</h3>
+      <p>Alta de un pedido nuevo</p>
+    </a>
+  }
+  <a class="acceso" routerLink="/consultas">
+    <h3>Consultas</h3>
+    <p>Listados, demoras y duración promedio</p>
+  </a>
+</div>

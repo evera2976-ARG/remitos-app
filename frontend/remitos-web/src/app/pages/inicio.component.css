@@ -1,0 +1,29 @@
+/* Todos los accesos con el mismo tamaño y el contenido centrado. */
+.accesos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.acceso {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 150px;
+  padding: 24px;
+  text-align: center;
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: var(--r-l);
+  color: var(--texto);
+  text-decoration: none;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.acceso:hover { background: var(--superficie-2); border-color: var(--accion-h); }
+
+.acceso h3 { font-size: 1.15rem; }
+
+.acceso p { color: var(--suave); }

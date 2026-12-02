@@ -1,0 +1,106 @@
+<div class="cabecera">
+  <h1>Buscar / actualizar remito</h1>
+  <p>Escribí el número completo o solo los últimos dígitos.</p>
+</div>
+
+<div class="busqueda">
+  <input [(ngModel)]="numero" placeholder="Ej: 365 o R120900000365" (keyup.enter)="buscar()" autofocus />
+  <button class="btn" (click)="buscar()">Buscar</button>
+</div>
+
+@if (opciones().length) {
+  <div class="opciones">
+    <p>Hay {{ opciones().length }} remitos que terminan en «{{ numero }}». Elegí uno:</p>
+    @for (o of opciones(); track o.id) {
+      <div class="opcion">
+        <button class="btn suave" (click)="elegir(o)">{{ o.numero }}</button>
+        <span class="quien">{{ o.afiliado?.nombre ?? 'sin afiliado' }}</span>
+        <span class="badge" [attr.data-tono]="o.estadoGeneral | tono">{{ o.estado ?? 'Sin estado' }}</span>
+      </div>
+    }
+  </div>
+}
+@if (error()) { <p class="mensaje error">{{ error() }}</p> }
+@if (ok()) { <p class="mensaje ok">{{ ok() }}</p> }
+
+@if (remito(); as r) {
+  <div class="ficha">
+    <div class="ficha-cab">
+      <span class="numero">{{ r.numero }}</span>
+      <span class="badge" [attr.data-tono]="r.estadoGeneral | tono">{{ r.estadoGeneral ?? 'Sin estado general' }}</span>
+    </div>
+
+    <section class="panel">
+      <h3>Avance: {{ r.estado ?? 'Sin estado' }}</h3>
+      <ol class="circuito" [class.excepcion]="(r.estado | paso) < 0">
+        @for (p of pasos; track p) {
+          <li [class.hecho]="$index < (r.estado | paso)" [class.actual]="$index === (r.estado | paso)">
+            <span class="punto"></span>{{ p }}
+          </li>
+        }
+      </ol>
+    </section>
+
+    <section class="panel">
+      <h3>Datos del remito</h3>
+      <dl class="datos">
+        <div><dt>Punto de dispensa</dt><dd>{{ r.farmacia?.nombre ?? '—' }}</dd></div>
+        <div><dt>Ubicación</dt><dd>{{ r.localidad }}, {{ r.provincia }}</dd></div>
+        <div><dt>Afiliado</dt><dd>{{ r.afiliado?.nombre ?? '—' }}</dd></div>
+        <div><dt>Obra social</dt><dd>{{ r.afiliado?.obraSocial ?? '—' }}</dd></div>
+        @if (r.presentado) { <div><dt>Presentado el</dt><dd>{{ r.fechaPresentacion }}</dd></div> }
+        @if (r.demoraDias !== null) { <div><dt>Demora</dt><dd>{{ r.demoraDias }} días</dd></div> }
+        @if (r.duracionHabiles !== null) { <div><dt>Duración total</dt><dd>{{ r.duracionHabiles }} días hábiles</dd></div> }
+      </dl>
+      @if (r.items.length) {
+        <div class="tabla-wrap">
+          <table>
+            <thead><tr><th>SKU</th><th>Medicamento</th><th class="num">Cant.</th><th>Serie de trazabilidad</th></tr></thead>
+            <tbody>
+              @for (it of r.items; track it.id) {
+                <tr><td>{{ it.sku }}</td><td>{{ it.medicamento }}</td><td class="num">{{ it.cantidad }}</td><td>{{ it.serieTrazabilidad ?? '—' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <section class="panel">
+      <h3>Seguimiento</h3>
+      <div class="campos">
+        @for (c of campos; track c.clave) {
+          <label>{{ c.etiqueta }}
+            <input [type]="c.tipo" [(ngModel)]="form[c.clave]" [disabled]="!auth.esAdmin()" [class.filled]="original[c.clave] !== '' && original[c.clave] !== null && original[c.clave] !== undefined" />
+          </label>
+        }
+      </div>
+      <div class="acciones">
+        @if (auth.esAdmin()) {
+          <button class="btn" (click)="guardar(r)">Guardar cambios</button>
+        } @else {
+          <p class="nota">Tu usuario es de solo lectura: no puede modificar remitos.</p>
+        }
+      </div>
+    </section>
+
+    <section class="panel">
+      <h3>Historial de cambios</h3>
+      @if (historial().length === 0) {
+        <p class="nota">Sin movimientos registrados.</p>
+      } @else {
+        <ul class="historial">
+          @for (e of historial(); track e.id) {
+            <li>
+              <div class="cuando"><b>{{ e.fecha | date: 'dd/MM/yyyy' }}</b>{{ e.fecha | date: 'HH:mm' }} · {{ e.usuario?.nombre ?? '—' }}</div>
+              <div class="que">
+                <span class="tipo">{{ e.accion === 'CREAR' ? 'Alta' : 'Modificación' }}</span>
+                <span class="detalle">{{ detalle(e) }}</span>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  </div>
+}
