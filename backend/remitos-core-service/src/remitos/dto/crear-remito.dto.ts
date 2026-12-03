@@ -113,14 +113,14 @@ export class CrearRemitoDto {
   @IsInt()
   farmaciaId?: number;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ description: 'Fecha de recepción en la farmacia (yyyy-mm-dd)' })
   @IsOptional()
-  @IsString()
+  @Matches(FECHA_ISO, { message: MSG_FECHA })
   recepcionFarmacia?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ description: 'Fecha de retiro por el afiliado (yyyy-mm-dd)' })
   @IsOptional()
-  @IsString()
+  @Matches(FECHA_ISO, { message: MSG_FECHA })
   retiroAfiliado?: string;
 
   @ApiPropertyOptional()

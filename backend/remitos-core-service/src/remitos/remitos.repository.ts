@@ -3,6 +3,9 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { INCLUDE_REMITO } from './remito.mapper';
 
+/** Cliente de Prisma dentro de una transacción. */
+type Cliente = Prisma.TransactionClient;
+
 export interface ItemEntrada {
   medicamentoId: number;
   cantidad: number;
@@ -17,6 +20,15 @@ export interface ItemEntrada {
 @Injectable()
 export class RemitosRepository {
   constructor(private readonly prisma: PrismaService) {}
+
+  /** Ejecuta varias operaciones como una sola: o se guardan todas o ninguna. */
+  enTransaccion<T>(fn: (tx: Cliente) => Promise<T>): Promise<T> {
+    return this.prisma.$transaction(fn);
+  }
+
+  private db(tx?: Cliente): Cliente {
+    return tx ?? this.prisma;
+  }
 
   buscarPorNumero(numero: string) {
     return this.prisma.remito.findUnique({ where: { numero }, include: INCLUDE_REMITO });
@@ -36,29 +48,34 @@ export class RemitosRepository {
     return this.prisma.remito.count({ where: { numero } }).then((c) => c > 0);
   }
 
-  crear(data: Prisma.RemitoUncheckedCreateInput, items: ItemEntrada[] = []) {
-    return this.prisma.remito.create({
+  crear(data: Prisma.RemitoUncheckedCreateInput, items: ItemEntrada[] = [], tx?: Cliente) {
+    return this.db(tx).remito.create({
       data: { ...data, items: { create: items } },
       include: INCLUDE_REMITO,
     });
   }
 
-  /** Si `items` viene, REEMPLAZA todos los ítems del remito (en una transacción). */
+  /**
+   * Si `items` viene, REEMPLAZA todos los ítems del remito.
+   * Sin `tx` abre su propia transacción; con `tx` participa de la del llamador.
+   */
   actualizar(
     numero: string,
     data: Prisma.RemitoUncheckedUpdateInput,
     items?: ItemEntrada[],
+    tx?: Cliente,
   ) {
-    return this.prisma.$transaction(async (tx) => {
+    const ejecutar = async (db: Cliente) => {
       if (items) {
-        const actual = await tx.remito.findUniqueOrThrow({ where: { numero }, select: { id: true } });
-        await tx.remitoItem.deleteMany({ where: { remitoId: actual.id } });
-        await tx.remitoItem.createMany({
+        const actual = await db.remito.findUniqueOrThrow({ where: { numero }, select: { id: true } });
+        await db.remitoItem.deleteMany({ where: { remitoId: actual.id } });
+        await db.remitoItem.createMany({
           data: items.map((i) => ({ ...i, remitoId: actual.id })),
         });
       }
-      return tx.remito.update({ where: { numero }, data, include: INCLUDE_REMITO });
-    });
+      return db.remito.update({ where: { numero }, data, include: INCLUDE_REMITO });
+    };
+    return tx ? ejecutar(tx) : this.prisma.$transaction(ejecutar);
   }
 
   listar(where: Prisma.RemitoWhereInput) {

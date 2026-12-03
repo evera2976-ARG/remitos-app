@@ -169,30 +169,30 @@ async function main() {
       case 0: // PEDIDO NUEVO
         break;
       case 1: // EN FARMACIA
-        datos.recepcionFarmacia = 'RECIBIDO';
+        datos.recepcionFarmacia = iso(fechaRemito, 1);
         break;
       case 2: // ENTREGADO AL PACIENTE
-        datos.recepcionFarmacia = 'RECIBIDO';
-        datos.retiroAfiliado = 'RETIRADO';
+        datos.recepcionFarmacia = iso(fechaRemito, 1);
+        datos.retiroAfiliado = iso(fechaRemito, 2);
         break;
       case 3: // PARA PRESENTAR
-        datos.recepcionFarmacia = 'RECIBIDO';
+        datos.recepcionFarmacia = iso(fechaRemito, 1);
         datos.fechaConfPaciente = iso(fechaRemito, 3);
         break;
       case 4:
       case 5: // PRESENTADO
-        datos.recepcionFarmacia = 'RECIBIDO';
+        datos.recepcionFarmacia = iso(fechaRemito, 1);
         datos.fechaConfPaciente = iso(fechaRemito, 3);
         datos.fechaPresentacion = iso(fechaRemito, 4 + (i % 9));
         break;
       case 6: // DOCUMENTACION CON PROBLEMAS
-        datos.recepcionFarmacia = 'RECIBIDO';
+        datos.recepcionFarmacia = iso(fechaRemito, 1);
         datos.inconvenientes = true;
         datos.detalleInconvenientes = 'Falta firma en la documentación';
         break;
       case 7: // CONFORMADO POR PUNTO DE DISPENSA EN VIAJE
         nombreFarmacia = 'Hospital Ejemplo';
-        datos.recepcionFarmacia = 'RECIBIDO';
+        datos.recepcionFarmacia = iso(fechaRemito, 1);
         break;
     }
 

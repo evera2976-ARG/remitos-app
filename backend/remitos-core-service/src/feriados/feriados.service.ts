@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { dateAIso, IsoDate } from '../domain';
+import { ConfigService } from '@nestjs/config';
+import { dateAIso, hoyIso, IsoDate } from '../domain';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -24,7 +25,19 @@ import { PrismaService } from '../prisma/prisma.service';
  */
 @Injectable()
 export class FeriadosService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly zona: string;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    config: ConfigService,
+  ) {
+    this.zona = config.get<string>('TIMEZONE') ?? 'America/Argentina/Buenos_Aires';
+  }
+
+  /** Lo que necesitan las reglas de tiempo: feriados y la fecha de hoy en la zona configurada. */
+  async contextoTiempo(): Promise<{ feriados: ReadonlySet<IsoDate>; hoy: IsoDate }> {
+    return { feriados: await this.comoConjunto(), hoy: hoyIso(this.zona) };
+  }
 
   /** Conjunto de fechas ISO para pasar a las reglas de días hábiles. */
   async comoConjunto(): Promise<Set<IsoDate>> {

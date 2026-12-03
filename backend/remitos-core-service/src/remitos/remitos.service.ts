@@ -8,12 +8,13 @@ import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 import { AuditoriaService } from '../auditoria/auditoria.service';
 import {
+  CambioCampo,
   calcularCambios,
   crearRegexRemito,
   dateAIso,
+  EntradaEstado,
   estadoEfectivo,
   esFechaIsoValida,
-  hoyIso,
   normalizarNumeroRemito,
   validarCoherencia,
 } from '../domain';
@@ -21,7 +22,8 @@ import { CatalogosService } from '../catalogos/catalogos.service';
 import { FeriadosService } from '../feriados/feriados.service';
 import { ActualizarRemitoDto } from './dto/actualizar-remito.dto';
 import { CrearRemitoDto } from './dto/crear-remito.dto';
-import { aVista, fechasADate } from './remito.mapper';
+import { RemitoVistaModel } from './model/remito-service.model';
+import { aVista, CAMPOS_FECHA, fechasADate, RemitoCompleto } from './remito.mapper';
 import { ItemEntrada, RemitosRepository } from './remitos.repository';
 
 const ETIQUETAS_CAMPOS: Record<string, string> = {
@@ -43,10 +45,15 @@ const ETIQUETAS_CAMPOS: Record<string, string> = {
   detalleInconvenientes: 'Detalle inconvenientes',
 };
 
+/** Datos que intervienen en las reglas de negocio (estado y coherencia de fechas). */
+type DatosNegocio = EntradaEstado & {
+  fechaRemito?: string | null;
+  fechaPresentacion?: string | null;
+};
+
 @Injectable()
 export class RemitosService {
   private readonly regex: RegExp;
-  private readonly zona: string;
 
   constructor(
     private readonly repo: RemitosRepository,
@@ -58,28 +65,26 @@ export class RemitosService {
     this.regex = crearRegexRemito(
       config.get<string>('REMITO_REGEX') ?? '^R1209\\d{8}$',
     );
-    this.zona = config.get<string>('TIMEZONE') ?? 'America/Argentina/Buenos_Aires';
   }
 
-  async buscar(numeroCrudo: string) {
+  async buscar(numeroCrudo: string): Promise<RemitoVistaModel> {
     const numero = normalizarNumeroRemito(numeroCrudo);
     const remito = await this.repo.buscarPorNumero(numero);
     if (!remito) throw new NotFoundException(`No existe el remito ${numero}`);
-    return aVista(remito, await this.feriados.comoConjunto(), hoyIso(this.zona));
+    return this.vista(remito);
   }
 
   /** Búsqueda por los últimos dígitos: "365" encuentra R120900000365. */
-  async sugerir(textoCrudo: string) {
+  async sugerir(textoCrudo: string): Promise<RemitoVistaModel[]> {
     // Solo letras y números: evita comodines en la consulta.
     const q = normalizarNumeroRemito(textoCrudo ?? '').replace(/[^A-Z0-9]/g, '');
     if (q.length < 2) return [];
     const filas = await this.repo.buscarPorTerminacion(q, 10);
-    const feriados = await this.feriados.comoConjunto();
-    const hoy = hoyIso(this.zona);
+    const { feriados, hoy } = await this.feriados.contextoTiempo();
     return filas.map((r) => aVista(r, feriados, hoy));
   }
 
-  async crear(dto: CrearRemitoDto, usuarioId?: number) {
+  async crear(dto: CrearRemitoDto, usuarioId?: number): Promise<RemitoVistaModel> {
     const numero = normalizarNumeroRemito(dto.numero);
     if (!this.regex.test(numero)) {
       throw new BadRequestException(
@@ -95,28 +100,83 @@ export class RemitosService {
     const farmacia = await this.nombreFarmacia(resto.farmaciaId);
     this.validarNegocio(resto, resto.estadoManual, farmacia);
 
+    // El remito y su registro de auditoría se guardan juntos: o ambos o ninguno.
     const creado = await this.conRefs(() =>
-      this.repo.crear(
-        { ...(fechasADate(resto) as Prisma.RemitoUncheckedCreateInput), numero },
-        items ?? [],
-      ),
+      this.repo.enTransaccion(async (tx) => {
+        const nuevo = await this.repo.crear(
+          { ...(fechasADate(resto) as Prisma.RemitoUncheckedCreateInput), numero },
+          items ?? [],
+          tx,
+        );
+        await this.auditoria.registrar(
+          'CREAR',
+          nuevo.id,
+          {
+            estado: estadoEfectivo({ ...resto, farmacia }, resto.estadoManual),
+            items: (items ?? []).length,
+          },
+          usuarioId,
+          tx,
+        );
+        return nuevo;
+      }),
     );
-    await this.auditoria.registrar('CREAR', creado.id, {
-      estado: estadoEfectivo({ ...resto, farmacia }, resto.estadoManual),
-      items: (items ?? []).length,
-    }, usuarioId);
 
-    return aVista(creado, await this.feriados.comoConjunto(), hoyIso(this.zona));
+    return this.vista(creado);
   }
 
-  async actualizar(numeroCrudo: string, dtoCompleto: ActualizarRemitoDto, usuarioId?: number) {
+  async actualizar(
+    numeroCrudo: string,
+    dtoCompleto: ActualizarRemitoDto,
+    usuarioId?: number,
+  ): Promise<RemitoVistaModel> {
     const { items, ...dto } = dtoCompleto;
     const numero = normalizarNumeroRemito(numeroCrudo);
     const actual = await this.repo.buscarPorNumero(numero);
     if (!actual) throw new NotFoundException(`No existe el remito ${numero}`);
 
     this.validarFechas(dto);
-    // Se valida el resultado FINAL (lo existente + lo que cambia).
+    await this.validarResultadoFinal(actual, dto);
+
+    const cambios = this.cambiosDe(actual, dto, items);
+    if (cambios.length === 0) return this.vista(actual);
+
+    // El cambio y su registro de auditoría se guardan juntos: o ambos o ninguno.
+    const actualizado = await this.conRefs(() =>
+      this.repo.enTransaccion(async (tx) => {
+        const resultado = await this.repo.actualizar(
+          numero,
+          fechasADate(dto) as Prisma.RemitoUncheckedUpdateInput,
+          items,
+          tx,
+        );
+        await this.auditoria.registrar(
+          'ACTUALIZAR',
+          actual.id,
+          { cambios: cambios.map((c) => ({ ...c })) },
+          usuarioId,
+          tx,
+        );
+        return resultado;
+      }),
+    );
+
+    const respuesta = await this.vista(actualizado);
+    respuesta.cambios = cambios;
+    return respuesta;
+  }
+
+  /** Remito + campos calculados (estado, demora, duración). */
+  private async vista(remito: RemitoCompleto): Promise<RemitoVistaModel> {
+    const { feriados, hoy } = await this.feriados.contextoTiempo();
+    return aVista(remito, feriados, hoy);
+  }
+
+  /** Se valida el resultado FINAL (lo existente + lo que cambia). */
+  private async validarResultadoFinal(
+    actual: RemitoCompleto,
+    dto: Omit<ActualizarRemitoDto, 'items'>,
+  ) {
     const farmacia =
       dto.farmaciaId !== undefined
         ? await this.nombreFarmacia(dto.farmaciaId)
@@ -135,7 +195,14 @@ export class RemitosService {
       dto.estadoManual !== undefined ? dto.estadoManual : actual.estadoManual,
       farmacia,
     );
+  }
 
+  /** Campos que realmente cambian (incluye medicamentos), para auditar. */
+  private cambiosDe(
+    actual: RemitoCompleto,
+    dto: Omit<ActualizarRemitoDto, 'items'>,
+    items?: ItemEntrada[],
+  ): CambioCampo[] {
     const cambios = calcularCambios(
       actual as unknown as Record<string, unknown>,
       fechasADate(dto),
@@ -146,33 +213,15 @@ export class RemitosService {
       const despues = this.resumenItems(items);
       if (antes !== despues) cambios.push({ campo: 'Medicamentos', anterior: antes, nuevo: despues });
     }
-    if (cambios.length === 0) {
-      return aVista(actual, await this.feriados.comoConjunto(), hoyIso(this.zona));
-    }
-
-    const actualizado = await this.conRefs(() =>
-      this.repo.actualizar(
-        numero,
-        fechasADate(dto) as Prisma.RemitoUncheckedUpdateInput,
-        items,
-      ),
-    );
-    await this.auditoria.registrar('ACTUALIZAR', actual.id, {
-      cambios: cambios.map((c) => ({ ...c })),
-    }, usuarioId);
-
-    return {
-      ...aVista(actualizado, await this.feriados.comoConjunto(), hoyIso(this.zona)),
-      cambios,
-    };
+    return cambios;
   }
 
   private validarFechas(dto: object) {
-    for (const [campo, valor] of Object.entries(dto)) {
-      if (campo.startsWith('fecha') && typeof valor === 'string') {
-        if (!esFechaIsoValida(valor)) {
-          throw new BadRequestException(`${campo}: fecha inexistente (${valor})`);
-        }
+    const campos = dto as Record<string, unknown>;
+    for (const campo of CAMPOS_FECHA) {
+      const valor = campos[campo];
+      if (typeof valor === 'string' && !esFechaIsoValida(valor)) {
+        throw new BadRequestException(`${campo}: fecha inexistente (${valor})`);
       }
     }
   }
@@ -212,20 +261,17 @@ export class RemitosService {
     return f.nombre;
   }
 
-  /** Valida el resultado FINAL (el estado se calcula con los datos ya fusionados). */
+  /** El estado se calcula con los datos ya fusionados; después se valida su coherencia. */
   private validarNegocio(
-    datos: Record<string, unknown>,
+    datos: DatosNegocio,
     estadoManual: string | null | undefined,
     farmacia: string | null,
   ) {
-    const estado = estadoEfectivo(
-      { ...(datos as object), farmacia } as Parameters<typeof estadoEfectivo>[0],
-      estadoManual,
-    );
+    const estado = estadoEfectivo({ ...datos, farmacia }, estadoManual);
     const errores = validarCoherencia({
       estado,
-      fechaRemito: (datos.fechaRemito as string) ?? null,
-      fechaPresentacion: (datos.fechaPresentacion as string) ?? null,
+      fechaRemito: datos.fechaRemito ?? null,
+      fechaPresentacion: datos.fechaPresentacion ?? null,
     });
     if (errores.length) throw new BadRequestException(errores);
   }

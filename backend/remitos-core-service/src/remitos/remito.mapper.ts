@@ -25,13 +25,15 @@ export const INCLUDE_REMITO = {
 
 export type RemitoCompleto = Prisma.RemitoGetPayload<{ include: typeof INCLUDE_REMITO }>;
 
-const CAMPOS_FECHA = [
+export const CAMPOS_FECHA = [
   'fechaRemito',
   'fechaRecupero',
   'fechaPv',
   'fechaConfFarmacia',
   'fechaConfPaciente',
   'fechaPresentacion',
+  'recepcionFarmacia',
+  'retiroAfiliado',
 ] as const;
 
 /** Convierte strings ISO del DTO a Date (lo que espera Prisma); respeta undefined. */
@@ -92,8 +94,8 @@ export function aVista(r: RemitoCompleto, feriados: ReadonlySet<IsoDate>, hoy: I
     fechaConfPaciente: iso(r.fechaConfPaciente),
     fechaPresentacion,
     oc: r.oc,
-    recepcionFarmacia: r.recepcionFarmacia,
-    retiroAfiliado: r.retiroAfiliado,
+    recepcionFarmacia: iso(r.recepcionFarmacia),
+    retiroAfiliado: iso(r.retiroAfiliado),
     obsRed: r.obsRed,
     observacionesPresentar: r.observacionesPresentar,
     estadoManual: r.estadoManual,

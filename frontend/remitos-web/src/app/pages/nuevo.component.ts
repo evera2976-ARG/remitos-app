@@ -1,7 +1,9 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, mensajeDeError } from '../core/api.service';
-import { Afiliado, CAMPOS, completarRemito, Farmacia, ItemRemito, Medicamento, ObraSocial, REGEX_REMITO } from '../core/models';
+import { CAMPOS } from '../core/constantes';
+import { Afiliado, Farmacia, ItemRemito, Medicamento, ObraSocial } from '../core/models';
+import { completarRemito, REGEX_REMITO } from '../core/remito.utils';
 
 @Component({
   selector: 'app-nuevo',

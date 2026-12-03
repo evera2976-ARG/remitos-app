@@ -1,25 +1,20 @@
 import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
-import { calcularKpis, hoyIso, resolverEstadosFiltro } from '../domain';
+import { calcularKpis, resolverEstadosFiltro } from '../domain';
 import { FeriadosService } from '../feriados/feriados.service';
 import { aVista } from '../remitos/remito.mapper';
 import { RemitosRepository } from '../remitos/remitos.repository';
 import { ConsultaQueryDto } from './consultas.dto';
+import { COMPARADORES } from './consultas.ordenes';
 import { OrdenConsultaEnum } from './model/consulta-service.enum';
 import { ConsultaScreenModel } from './model/consulta-service.model';
 
 @Injectable()
 export class ConsultasService {
-  private readonly zona: string;
-
   constructor(
     private readonly repo: RemitosRepository,
     private readonly feriados: FeriadosService,
-    config: ConfigService,
-  ) {
-    this.zona = config.get<string>('TIMEZONE') ?? 'America/Argentina/Buenos_Aires';
-  }
+  ) {}
 
   async consultar(q: ConsultaQueryDto): Promise<ConsultaScreenModel> {
     const estados = resolverEstadosFiltro(q);
@@ -45,11 +40,10 @@ export class ConsultasService {
       ];
     }
 
-    const [filas, feriados] = await Promise.all([
+    const [filas, { feriados, hoy }] = await Promise.all([
       this.repo.listar(where),
-      this.feriados.comoConjunto(),
+      this.feriados.contextoTiempo(),
     ]);
-    const hoy = hoyIso(this.zona);
     let items = filas.map((r) => aVista(r, feriados, hoy));
 
     // El estado se calcula (no está en la base), por eso se filtra acá.
@@ -66,14 +60,8 @@ export class ConsultasService {
     // KPIs sobre el conjunto filtrado, antes de ordenar.
     const kpis = calcularKpis(items.map((i) => i.duracionHabiles));
 
-    const nulosAlFinal = (v: number | null) => v ?? -1;
-    if (q.orden === OrdenConsultaEnum.DEMORA) {
-      items.sort((a, b) => nulosAlFinal(b.demoraDias) - nulosAlFinal(a.demoraDias));
-    } else if (q.orden === OrdenConsultaEnum.DURACION) {
-      items.sort(
-        (a, b) => nulosAlFinal(b.duracionHabiles) - nulosAlFinal(a.duracionHabiles),
-      );
-    }
+    const comparar = COMPARADORES[q.orden ?? OrdenConsultaEnum.RECIENTE];
+    if (comparar) items.sort(comparar);
 
     return new ConsultaScreenModel({ total: items.length, kpis, items });
   }

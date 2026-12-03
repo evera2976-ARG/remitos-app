@@ -80,3 +80,46 @@
 @media (prefers-reduced-motion: reduce) {
   .circuito li.hecho::before, .circuito li.actual::before { animation: none; }
 }
+
+/* Historial plegable: cerrado por defecto, se abre con un clic. */
+.plegable { display: block; }
+
+.plegable > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.plegable > summary::-webkit-details-marker { display: none; }
+
+.plegable > summary::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--suave);
+  border-bottom: 2px solid var(--suave);
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+}
+
+.plegable[open] > summary::before { transform: rotate(45deg); }
+
+.plegable > summary .cantidad {
+  min-width: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--superficie-2);
+  color: var(--suave);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.plegable[open] > summary { padding-bottom: 12px; margin-bottom: 4px; border-bottom: 1px solid var(--linea); }
+
+@media (prefers-reduced-motion: reduce) {
+  .plegable > summary::before { transition: none; }
+}

@@ -1,4 +1,4 @@
-import { EstadoGeneral, EstadoRemito, IsoDate, TipoConformidad } from '../../domain';
+import { CambioCampo, EstadoGeneral, EstadoRemito, IsoDate, TipoConformidad } from '../../domain';
 
 /**
  * CONTRATO CON EL FRONT: lo que la API devuelve para un remito.
@@ -78,13 +78,15 @@ export class RemitoVistaModel {
   public fechaPresentacion: IsoDate | null;
   // Seguimiento
   public oc: string | null;
-  public recepcionFarmacia: string | null;
-  public retiroAfiliado: string | null;
+  public recepcionFarmacia: IsoDate | null;
+  public retiroAfiliado: IsoDate | null;
   public obsRed: string | null;
   public observacionesPresentar: string | null;
   public estadoManual: string | null;
   public inconvenientes: boolean;
   public detalleInconvenientes: string | null;
+  /** Solo en la respuesta de una actualización: qué campos cambiaron. */
+  public cambios?: CambioCampo[];
 
   constructor(data: {
     id: number;
@@ -107,8 +109,8 @@ export class RemitoVistaModel {
     fechaConfPaciente: IsoDate | null;
     fechaPresentacion: IsoDate | null;
     oc: string | null;
-    recepcionFarmacia: string | null;
-    retiroAfiliado: string | null;
+    recepcionFarmacia: IsoDate | null;
+    retiroAfiliado: IsoDate | null;
     obsRed: string | null;
     observacionesPresentar: string | null;
     estadoManual: string | null;

@@ -2,7 +2,8 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, mensajeDeError } from '../core/api.service';
 import { TonoPipe } from '../core/ui';
-import { ConsultaRespuesta, ESTADOS, ESTADOS_GENERALES } from '../core/models';
+import { ESTADOS, ESTADOS_GENERALES } from '../core/constantes';
+import { ConsultaRespuesta } from '../core/models';
 
 @Component({
   selector: 'app-consultas',

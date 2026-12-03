@@ -4,7 +4,9 @@ import { FormsModule } from '@angular/forms';
 import { ApiService, mensajeDeError } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { PASOS, PasoPipe, TonoPipe } from '../core/ui';
-import { CAMPOS, EventoAuditoria, REGEX_REMITO, Remito } from '../core/models';
+import { CAMPOS } from '../core/constantes';
+import { EventoAuditoria, Remito } from '../core/models';
+import { REGEX_REMITO } from '../core/remito.utils';
 
 @Component({
   selector: 'app-buscar',

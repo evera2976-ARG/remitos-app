@@ -84,8 +84,11 @@
       </div>
     </section>
 
-    <section class="panel">
-      <h3>Historial de cambios</h3>
+    <details class="panel plegable">
+      <summary>
+        <span>Historial de cambios</span>
+        <span class="cantidad">{{ historial().length }}</span>
+      </summary>
       @if (historial().length === 0) {
         <p class="nota">Sin movimientos registrados.</p>
       } @else {
@@ -101,6 +104,6 @@
           }
         </ul>
       }
-    </section>
+    </details>
   </div>
 }

@@ -13,8 +13,10 @@ export class AuditoriaService {
     remitoId: number,
     detalle?: Prisma.InputJsonValue,
     usuarioId?: number,
+    tx?: Prisma.TransactionClient,
   ) {
-    return this.prisma.auditoria.create({
+    // Con `tx`, el registro entra en la misma transacción que el cambio auditado.
+    return (tx ?? this.prisma).auditoria.create({
       data: { accion, remitoId, detalle, usuarioId },
     });
   }

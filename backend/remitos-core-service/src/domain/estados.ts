@@ -65,18 +65,22 @@ export function tieneValor(v: unknown): boolean {
 
 const minusc = (v: unknown) => String(v ?? '').toLowerCase();
 
+/** Tabla de reglas de la columna D: para agregar un tipo nuevo alcanza con sumar una fila. */
+const REGLAS_CONFORMIDAD: ReadonlyArray<readonly [RegExp, TipoConformidad]> = [
+  [/farmacia|fcia/, 'SE PRESENTA CON CONF. X AFILIADO'],
+  [/clinica|clínica/, 'SE PRESENTA CON CONF. X CLINICA'],
+  [/hospital|hosp/, 'SE PRESENTA CON CONF. X HOSPITAL'],
+  [/drogueria|drog|droguería/, 'SE PRESENTA CON CONF. X DROGUERIA'],
+  [/institucion|institución/, 'SE PRESENTA CON CONF. X INSTITUCION'],
+];
+
 /**
  * Columna D. Se deduce del nombre del punto de dispensa (columna N).
  * El orden importa: gana la primera coincidencia, como en los SI anidados.
  */
 export function tipoConformidad(puntoDispensa: string | null | undefined): TipoConformidad | null {
   const n = minusc(puntoDispensa);
-  if (/farmacia|fcia/.test(n)) return 'SE PRESENTA CON CONF. X AFILIADO';
-  if (/clinica|clínica/.test(n)) return 'SE PRESENTA CON CONF. X CLINICA';
-  if (/hospital|hosp/.test(n)) return 'SE PRESENTA CON CONF. X HOSPITAL';
-  if (/drogueria|drog|droguería/.test(n)) return 'SE PRESENTA CON CONF. X DROGUERIA';
-  if (/institucion|institución/.test(n)) return 'SE PRESENTA CON CONF. X INSTITUCION';
-  return null;
+  return REGLAS_CONFORMIDAD.find(([patron]) => patron.test(n))?.[1] ?? null;
 }
 
 /** Datos de un remito que intervienen en la fórmula de la columna H. */

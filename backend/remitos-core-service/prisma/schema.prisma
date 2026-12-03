@@ -122,8 +122,8 @@ model Remito {
   fechaConfPaciente DateTime? @db.Date
   fechaPresentacion DateTime? @db.Date
 
-  recepcionFarmacia     String?
-  retiroAfiliado        String?
+  recepcionFarmacia     DateTime? @db.Date
+  retiroAfiliado        DateTime? @db.Date
   inconvenientes        Boolean @default(false)
   detalleInconvenientes String?
 
