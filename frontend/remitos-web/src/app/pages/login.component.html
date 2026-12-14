@@ -22,8 +22,9 @@
 
     <footer class="login-footer">
       <p class="program-name">Cuentas de demostración</p>
-      <p>admin&#64;demo.com puede editar · lectura&#64;demo.com solo consulta</p>
-      <p>Clave: Demo1234!</p>
+      @for (linea of lineasDemo; track linea) {
+        <p>{{ linea }}</p>
+      }
     </footer>
   </section>
 </main>

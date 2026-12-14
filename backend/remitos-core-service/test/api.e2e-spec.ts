@@ -52,6 +52,11 @@ describe('API de remitos (e2e)', () => {
   });
 
   describe('Autenticación', () => {
+    it('/health responde 200 sin token', async () => {
+      const res = await api().get(`${API}/health`).expect(200);
+      expect(res.body.estado).toBe('ok');
+    });
+
     it('login correcto devuelve un token', async () => {
       const res = await api()
         .post(`${API}/auth/login`)

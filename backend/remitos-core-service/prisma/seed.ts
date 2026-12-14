@@ -63,10 +63,11 @@ function iso(base: Date, dias: number): Date {
   return d;
 }
 
-// Usuarios de DEMOSTRACIÓN (ficticios). Cambiar las claves si se publica en internet.
+// Usuarios de DEMOSTRACIÓN (ficticios). Las claves salen de DEMO_ADMIN_PASSWORD y
+// DEMO_LECTURA_PASSWORD; sin esas variables se usa 'Demo1234!' (solo para desarrollo).
 const USUARIOS = [
-  { email: 'admin@demo.com', nombre: 'Administrador Demo', rol: 'ADMIN' as const, clave: 'Demo1234!' },
-  { email: 'lectura@demo.com', nombre: 'Usuario Lectura Demo', rol: 'LECTURA' as const, clave: 'Demo1234!' },
+  { email: 'admin@demo.com', nombre: 'Administrador Demo', rol: 'ADMIN' as const, clave: process.env.DEMO_ADMIN_PASSWORD ?? 'Demo1234!' },
+  { email: 'lectura@demo.com', nombre: 'Usuario Lectura Demo', rol: 'LECTURA' as const, clave: process.env.DEMO_LECTURA_PASSWORD ?? 'Demo1234!' },
 ];
 
 async function main() {

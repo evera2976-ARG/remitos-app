@@ -1,5 +1,7 @@
 # Remitos — gestión de remitos de farmacia (full-stack)
 
+[![CI](https://github.com/evera2976-ARG/remitos-app/actions/workflows/ci.yml/badge.svg)](https://github.com/evera2976-ARG/remitos-app/actions/workflows/ci.yml)
+
 ## Español
 
 Sistema para registrar, actualizar y consultar remitos de entrega, con indicadores
@@ -131,6 +133,20 @@ Conexión desde DBeaver: PostgreSQL · localhost:5432 · base `remitos_core` · 
   Requiere la base levantada y con datos de demo (`npm run db:up` y `npm run prisma:seed`).
   Los remitos de prueba usan números `R120999xxxxxx` y se borran al terminar, sin tocar los datos de demo.
   Un test simula una falla de auditoría y comprueba que el cambio no queda guardado (transacción).
+
+### Demo en internet (Render + Neon)
+
+Pensada para plan gratuito: la API y el front en **Render** y la base en **Neon**.
+
+| Pieza | Servicio | Configuración clave |
+|---|---|---|
+| Base de datos | Neon (PostgreSQL) | Cadena de conexión **directa** (sin `-pooler`) |
+| API | Render · Web Service (Docker) | Carpeta `backend/remitos-core-service`; variables `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGIN` |
+| Front | Render · Static Site | Carpeta `frontend/remitos-web`; build `npm install && npx ng build --configuration demo`; publicar `dist/remitos-web/browser`; regla de reescritura `/*` → `/index.html` |
+
+- La configuración `demo` del front (`src/environments/environment.demo.ts`) apunta a la dirección pública de la API.
+- Datos de demo con claves propias: `DEMO_ADMIN_PASSWORD` y `DEMO_LECTURA_PASSWORD` al correr el seed.
+- El plan gratuito de Render duerme la API tras 15 minutos sin uso; la primera visita tarda cerca de un minuto en despertarla.
 
 ### Autenticación y roles
 

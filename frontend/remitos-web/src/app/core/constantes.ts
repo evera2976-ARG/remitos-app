@@ -16,8 +16,7 @@ export const CAMPOS: CampoForm[] = [
 
 /**
  * Valores para los filtros de Consultas. Son los mismos que define el backend
- * (backend/.../src/domain/estados.ts): si allá cambian, hay que actualizarlos acá. 
- * Lo ideal a futuro sería que el backend las exponga en un endpoint
+ * (backend/.../src/domain/estados.ts): si allá cambian, hay que actualizarlos acá.
  */
 export const ESTADOS = [
   'PEDIDO NUEVO',

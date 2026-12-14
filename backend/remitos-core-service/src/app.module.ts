@@ -5,6 +5,7 @@ import { CatalogosModule } from './catalogos/catalogos.module';
 import { AuditoriaModule } from './auditoria/auditoria.module';
 import { ConsultasModule } from './consultas/consultas.module';
 import { FeriadosModule } from './feriados/feriados.module';
+import { HealthController } from './health.controller';
 import { PrismaModule } from './prisma/prisma.module';
 import { RemitosModule } from './remitos/remitos.module';
 
@@ -19,5 +20,6 @@ import { RemitosModule } from './remitos/remitos.module';
     RemitosModule,
     ConsultasModule,
   ],
+  controllers: [HealthController],
 })
 export class AppModule {}
