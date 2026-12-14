@@ -1,0 +1,238 @@
+import { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { PrismaService } from '../src/prisma/prisma.service';
+import { API, conToken, crearApp, iniciarSesion, numeroTest, PREFIJO_TEST } from './helpers';
+
+/**
+ * Pruebas de punta a punta: peticiones HTTP reales contra la API y la base.
+ * Requisitos: base levantada y con el seed (npm run db:up && npm run prisma:seed).
+ */
+describe('API de remitos (e2e)', () => {
+  let app: INestApplication;
+  let prisma: PrismaService;
+  let admin: string;
+  let lectura: string;
+  let farmaciaId: number;
+  let afiliadoId: number;
+  let medicamentoId: number;
+
+  const N1 = numeroTest(1);
+  const api = () => request(app.getHttpServer());
+  const limpiar = () =>
+    prisma.remito.deleteMany({ where: { numero: { startsWith: PREFIJO_TEST } } });
+
+  const payload = (numero: string) => ({
+    numero,
+    farmaciaId,
+    afiliadoId,
+    fechaRemito: '2026-03-02',
+    oc: 'OC-TEST',
+    items: [{ medicamentoId, cantidad: 2, serieTrazabilidad: 'SER-TEST-1' }],
+  });
+
+  beforeAll(async () => {
+    app = await crearApp();
+    prisma = app.get(PrismaService);
+    await limpiar();
+
+    admin = await iniciarSesion(app, 'admin@demo.com');
+    lectura = await iniciarSesion(app, 'lectura@demo.com');
+
+    const farmacias = await api().get(`${API}/farmacias`).set(conToken(admin)).expect(200);
+    const afiliados = await api().get(`${API}/afiliados`).set(conToken(admin)).expect(200);
+    const medicamentos = await api().get(`${API}/medicamentos`).set(conToken(admin)).expect(200);
+    farmaciaId = farmacias.body[0].id;
+    afiliadoId = afiliados.body[0].id;
+    medicamentoId = medicamentos.body[0].id;
+  });
+
+  afterAll(async () => {
+    await limpiar(); // el borrado en cascada también elimina ítems y auditoría
+    await app.close();
+  });
+
+  describe('Autenticación', () => {
+    it('login correcto devuelve un token', async () => {
+      const res = await api()
+        .post(`${API}/auth/login`)
+        .send({ email: 'admin@demo.com', password: 'Demo1234!' })
+        .expect(200);
+      expect(typeof res.body.token).toBe('string');
+    });
+
+    it('login con clave incorrecta responde 401', async () => {
+      await api()
+        .post(`${API}/auth/login`)
+        .send({ email: 'admin@demo.com', password: 'incorrecta' })
+        .expect(401);
+    });
+
+    it('login con email mal formado responde 400', async () => {
+      await api().post(`${API}/auth/login`).send({ email: 'no-es-un-email', password: 'x' }).expect(400);
+    });
+
+    it('sin token, la API responde 401', async () => {
+      await api().get(`${API}/remitos/${N1}`).expect(401);
+      await api().get(`${API}/consultas`).expect(401);
+    });
+
+    it('con token inválido responde 401', async () => {
+      await api().get(`${API}/consultas`).set(conToken('token.falso.xyz')).expect(401);
+    });
+
+    it('/auth/me devuelve el usuario logueado', async () => {
+      const res = await api().get(`${API}/auth/me`).set(conToken(admin)).expect(200);
+      expect(res.body.rol).toBe('ADMIN');
+    });
+  });
+
+  describe('Roles', () => {
+    it('LECTURA puede consultar un remito de demo', async () => {
+      await api().get(`${API}/remitos/R120900000001`).set(conToken(lectura)).expect(200);
+    });
+
+    it('LECTURA no puede crear remitos (403)', async () => {
+      await api().post(`${API}/remitos`).set(conToken(lectura)).send(payload(N1)).expect(403);
+    });
+
+    it('LECTURA no puede modificar remitos (403)', async () => {
+      await api()
+        .patch(`${API}/remitos/R120900000001`)
+        .set(conToken(lectura))
+        .send({ oc: 'X' })
+        .expect(403);
+    });
+
+    it('LECTURA no puede crear afiliados (403)', async () => {
+      await api()
+        .post(`${API}/afiliados`)
+        .set(conToken(lectura))
+        .send({ nombre: 'Persona Prueba', obraSocialId: 1 })
+        .expect(403);
+    });
+  });
+
+  describe('Alta de remitos (ADMIN)', () => {
+    it('crea un remito con sus medicamentos', async () => {
+      const res = await api().post(`${API}/remitos`).set(conToken(admin)).send(payload(N1)).expect(201);
+      expect(res.body.numero).toBe(N1);
+      expect(res.body.estado).toBe('PEDIDO NUEVO');
+      expect(res.body.items).toHaveLength(1);
+      expect(res.body.items[0].serieTrazabilidad).toBe('SER-TEST-1');
+    });
+
+    it('un número repetido responde 409', async () => {
+      await api().post(`${API}/remitos`).set(conToken(admin)).send(payload(N1)).expect(409);
+    });
+
+    it('un número con formato inválido responde 400', async () => {
+      await api().post(`${API}/remitos`).set(conToken(admin)).send(payload('R12')).expect(400);
+    });
+
+    it('un campo que no existe en el DTO responde 400', async () => {
+      await api()
+        .post(`${API}/remitos`)
+        .set(conToken(admin))
+        .send({ ...payload(numeroTest(2)), campoInventado: 1 })
+        .expect(400);
+    });
+
+    it('una fecha inexistente responde 400', async () => {
+      await api()
+        .post(`${API}/remitos`)
+        .set(conToken(admin))
+        .send({ ...payload(numeroTest(2)), fechaRemito: '2026-02-31' })
+        .expect(400);
+    });
+  });
+
+  describe('Búsqueda', () => {
+    it('encuentra un remito por su número completo', async () => {
+      const res = await api().get(`${API}/remitos/${N1}`).set(conToken(admin)).expect(200);
+      expect(res.body.numero).toBe(N1);
+    });
+
+    it('un remito inexistente responde 404', async () => {
+      await api().get(`${API}/remitos/${numeroTest(999)}`).set(conToken(admin)).expect(404);
+    });
+
+    it('encuentra un remito por sus últimos dígitos', async () => {
+      const res = await api().get(`${API}/remitos?q=000001`).set(conToken(admin)).expect(200);
+      expect(res.body.map((r: { numero: string }) => r.numero)).toContain(N1);
+    });
+  });
+
+  describe('Actualización y auditoría (ADMIN)', () => {
+    it('actualizar fechas recalcula el estado y informa los cambios', async () => {
+      const res = await api()
+        .patch(`${API}/remitos/${N1}`)
+        .set(conToken(admin))
+        .send({ fechaConfPaciente: '2026-03-05', obsRed: 'prueba' })
+        .expect(200);
+      expect(res.body.estado).toBe('PARA PRESENTAR');
+      expect(res.body.cambios.length).toBeGreaterThan(0);
+    });
+
+    it('enviar null vacía el campo', async () => {
+      const res = await api().patch(`${API}/remitos/${N1}`).set(conToken(admin)).send({ oc: null }).expect(200);
+      expect(res.body.oc).toBeNull();
+      const leido = await api().get(`${API}/remitos/${N1}`).set(conToken(admin)).expect(200);
+      expect(leido.body.oc).toBeNull();
+    });
+
+    it('una presentación anterior a la fecha del remito responde 400', async () => {
+      await api()
+        .patch(`${API}/remitos/${N1}`)
+        .set(conToken(admin))
+        .send({ fechaPresentacion: '2026-03-01' })
+        .expect(400);
+    });
+
+    it('el historial registra el alta y las modificaciones con su usuario', async () => {
+      const res = await api().get(`${API}/remitos/${N1}/historial`).set(conToken(admin)).expect(200);
+      const acciones = res.body.map((e: { accion: string }) => e.accion);
+      expect(acciones).toEqual(expect.arrayContaining(['CREAR', 'ACTUALIZAR']));
+      expect(res.body.every((e: { usuario: { nombre: string } | null }) => e.usuario?.nombre)).toBe(true);
+    });
+
+    it('guardar sin cambios no agrega movimientos al historial', async () => {
+      const antes = await api().get(`${API}/remitos/${N1}/historial`).set(conToken(admin));
+      await api().patch(`${API}/remitos/${N1}`).set(conToken(admin)).send({ obsRed: 'prueba' }).expect(200);
+      const despues = await api().get(`${API}/remitos/${N1}/historial`).set(conToken(admin));
+      expect(despues.body).toHaveLength(antes.body.length);
+    });
+  });
+
+  describe('Consultas', () => {
+    it('devuelve total, indicadores e ítems', async () => {
+      const res = await api().get(`${API}/consultas`).set(conToken(lectura)).expect(200);
+      expect(res.body.total).toBe(res.body.items.length);
+      expect(res.body.kpis).toEqual(
+        expect.objectContaining({ cantidad: expect.any(Number) }),
+      );
+    });
+
+    it('ordena por mayor demora', async () => {
+      const res = await api().get(`${API}/consultas?orden=demora`).set(conToken(admin)).expect(200);
+      const demoras = res.body.items
+        .map((i: { demoraDias: number | null }) => i.demoraDias)
+        .filter((d: number | null): d is number => d !== null);
+      expect(demoras).toEqual([...demoras].sort((a, b) => b - a));
+    });
+
+    it('un orden desconocido responde 400', async () => {
+      await api().get(`${API}/consultas?orden=inventado`).set(conToken(admin)).expect(400);
+    });
+
+    it('el filtro "sin presentar" excluye los remitos presentados', async () => {
+      const res = await api()
+        .get(`${API}/consultas?situacion=SIN_PRESENTAR`)
+        .set(conToken(admin))
+        .expect(200);
+      expect(res.body.items.length).toBeGreaterThan(0);
+      expect(
+        res.body.items.every((i: { estado: string | null }) => i.estado !== 'PRESENTADO'),
+      ).toBe(true);
+    });
+  });
+});

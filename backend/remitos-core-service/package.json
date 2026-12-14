@@ -11,6 +11,7 @@
     "start:prod": "node dist/main",
     "test": "jest",
     "test:cov": "jest --coverage",
+    "test:e2e": "jest --config test/jest-e2e.json --runInBand",
     "db:up": "docker compose -f ../../remitos-docker/docker-compose.yml up -d --wait db",
     "db:down": "docker compose -f ../../remitos-docker/docker-compose.yml down",
     "prisma:generate": "prisma generate",
@@ -44,8 +45,10 @@
     "@types/express": "^4.17.21",
     "@types/jest": "^29.5.12",
     "@types/node": "^20.14.0",
+    "@types/supertest": "^6.0.2",
     "jest": "^29.7.0",
     "prisma": "^5.22.0",
+    "supertest": "^7.0.0",
     "ts-jest": "^29.2.0",
     "ts-node": "^10.9.2",
     "typescript": "^5.5.0"

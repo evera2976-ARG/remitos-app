@@ -1,20 +1,14 @@
-import { Logger, ValidationPipe } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
+import { configurarApp } from './app.setup';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  app.setGlobalPrefix('remitos-back');
+  configurarApp(app);
   app.enableCors({ origin: process.env.CORS_ORIGIN ?? 'http://localhost:5301' });
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true, // descarta campos no declarados en el DTO
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
 
   const config = new DocumentBuilder()
     .setTitle('Remitos Core API')

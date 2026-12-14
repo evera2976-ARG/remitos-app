@@ -119,8 +119,18 @@ Para tener en cuenta:
 | `npm run prisma:seed` | Volver a cargar datos de ejemplo |
 | `npx prisma studio` | Explorar la base en el navegador |
 | `npm test` | Tests de las reglas de negocio |
+| `npm run test:e2e` | Tests de la API de punta a punta (login, roles, remitos, auditoría, consultas) |
 
 Conexión desde DBeaver: PostgreSQL · localhost:5432 · base `remitos_core` · usuario `remitos` · clave `remitos_dev`.
+
+### Tests
+
+- `npm test` — reglas de negocio (estados, días hábiles, KPIs, diff): funciones puras, no necesitan base.
+- `npm run test:e2e` — peticiones HTTP reales contra la API y PostgreSQL: login, permisos por rol
+  (ADMIN / LECTURA), alta y modificación de remitos, validaciones, historial de auditoría y consultas.
+  Requiere la base levantada y con datos de demo (`npm run db:up` y `npm run prisma:seed`).
+  Los remitos de prueba usan números `R120999xxxxxx` y se borran al terminar, sin tocar los datos de demo.
+  Un test simula una falla de auditoría y comprueba que el cambio no queda guardado (transacción).
 
 ### Autenticación y roles
 
