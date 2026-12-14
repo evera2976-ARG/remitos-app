@@ -1,0 +1,83 @@
+name: CI
+
+# Corre en cada push y en cada pull request.
+on: [push, pull_request]
+
+jobs:
+  backend:
+    name: Backend (tests + API e2e)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend/remitos-core-service
+
+    # PostgreSQL real para los tests e2e (mismas credenciales que docker-compose).
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: remitos
+          POSTGRES_PASSWORD: remitos_dev
+          POSTGRES_DB: remitos_core
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U remitos -d remitos_core"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://remitos:remitos_dev@localhost:5432/remitos_core?schema=public
+      JWT_SECRET: secreto-solo-para-ci
+      TIMEZONE: America/Argentina/Buenos_Aires
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar dependencias
+        run: npm install --no-audit --no-fund
+
+      - name: Generar cliente de Prisma
+        run: npx prisma generate
+
+      - name: Crear tablas y restricciones
+        run: |
+          npx prisma migrate deploy
+          npm run db:checks
+
+      - name: Cargar datos de demo
+        run: npm run prisma:seed
+
+      - name: Compilar
+        run: npm run build
+
+      - name: Tests de reglas de negocio
+        run: npm test
+
+      - name: Tests de la API (e2e)
+        run: npm run test:e2e
+
+  frontend:
+    name: Frontend (compilación)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend/remitos-web
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar dependencias
+        run: npm install --no-audit --no-fund
+
+      - name: Compilar (producción)
+        run: npm run build
