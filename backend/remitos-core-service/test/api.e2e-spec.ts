@@ -170,6 +170,39 @@ describe('API de remitos (e2e)', () => {
       const res = await api().get(`${API}/remitos?q=900001`).set(conToken(admin)).expect(200);
       expect(res.body.map((r: { numero: string }) => r.numero)).toContain(N1);
     });
+
+    it('buscar por "R1213" lista remitos con remito del proveedor', async () => {
+      const res = await api().get(`${API}/remitos?q=R1213`).set(conToken(admin)).expect(200);
+      expect(res.body.length).toBeGreaterThan(0);
+      expect(res.body.every((r: { remitoProveedor: string | null }) => Boolean(r.remitoProveedor))).toBe(true);
+    });
+
+    it('si R1209 termina distinto que R1213, al buscar por dígitos prioriza R1213 sobre R1209', async () => {
+      const rA = numeroTest(504); // R120919900504 asociado a R121399000505
+      const rB = numeroTest(505); // R120919900505 asociado a R121399000506
+      await api()
+        .post(`${API}/remitos`)
+        .set(conToken(admin))
+        .send({ ...payload(rA), remitoProveedor: 'R121399000505', fechaRemitoProveedor: '2026-03-03' })
+        .expect(201);
+      await api()
+        .post(`${API}/remitos`)
+        .set(conToken(admin))
+        .send({ ...payload(rB), remitoProveedor: 'R121399000506', fechaRemitoProveedor: '2026-03-03' })
+        .expect(201);
+
+      // Al buscar "00505", prioriza el R121399000505 (rA) y no se confunde con R120919900505 (rB)
+      const resProv = await api().get(`${API}/remitos?q=00505`).set(conToken(admin)).expect(200);
+      expect(resProv.body.map((r: { numero: string }) => r.numero)).toEqual([rA]);
+
+      // Al buscar "00504", como ningún R1213 termina en 00504, encuentra por R1209 (rA)
+      const resInter = await api().get(`${API}/remitos?q=00504`).set(conToken(admin)).expect(200);
+      expect(resInter.body.map((r: { numero: string }) => r.numero)).toEqual([rA]);
+
+      // Con prefijo R1209-00505 busca explícitamente en R1209 (rB)
+      const resPref = await api().get(`${API}/remitos?q=R1209-00505`).set(conToken(admin)).expect(200);
+      expect(resPref.body.map((r: { numero: string }) => r.numero)).toEqual([rB]);
+    });
   });
 
   describe('Actualización y auditoría (ADMIN)', () => {

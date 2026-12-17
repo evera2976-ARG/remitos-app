@@ -48,8 +48,9 @@ export class RemitosRepository {
   }
 
   /**
-   * Búsqueda por últimos dígitos (sufijo), opcionalmente filtrada por prefijo ('R1209' | 'R1213').
-   * Prioriza coincidencias por R1213 y luego R1209 sin duplicar registros.
+   * Búsqueda por últimos dígitos (sufijo) o por prefijo ('R1209' | 'R1213').
+   * Cuando no se especifica prefijo, siempre prioriza coincidencias en R1213
+   * (remito proveedor) y solo recurre a R1209 si no hubo coincidencias en R1213.
    */
   async buscarPorSufijo(
     sufijo: string,
@@ -58,39 +59,31 @@ export class RemitosRepository {
   ): Promise<RemitoCompleto[]> {
     const usarProv = !prefijo || prefijo === 'R1213';
     const usarInter = !prefijo || prefijo === 'R1209';
-    const vistos = new Set<number>();
-    const resultados: RemitoCompleto[] = [];
 
     if (usarProv) {
       const porProv = await this.prisma.remito.findMany({
-        where: { remitoProveedor: { endsWith: sufijo } },
+        where: {
+          remitoProveedor: sufijo ? { endsWith: sufijo } : { not: null },
+        },
         include: INCLUDE_REMITO,
         orderBy: { id: 'desc' },
         take: limite,
       });
-      for (const r of porProv) {
-        vistos.add(r.id);
-        resultados.push(r);
+      if (porProv.length > 0 || prefijo === 'R1213') {
+        return porProv;
       }
     }
 
-    if (usarInter && resultados.length < limite) {
-      const porInter = await this.prisma.remito.findMany({
-        where: { numero: { endsWith: sufijo } },
+    if (usarInter) {
+      return this.prisma.remito.findMany({
+        where: sufijo ? { numero: { endsWith: sufijo } } : {},
         include: INCLUDE_REMITO,
         orderBy: { id: 'desc' },
         take: limite,
       });
-      for (const r of porInter) {
-        if (!vistos.has(r.id)) {
-          vistos.add(r.id);
-          resultados.push(r);
-          if (resultados.length >= limite) break;
-        }
-      }
     }
 
-    return resultados;
+    return [];
   }
 
   existe(numero: string) {

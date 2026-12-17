@@ -86,7 +86,8 @@ export class RemitosService {
   }
 
   async buscar(numeroCrudo: string): Promise<RemitoVistaModel> {
-    const numero = normalizarNumeroRemito(numeroCrudo);
+    let numero = normalizarNumeroRemito(numeroCrudo);
+    if (/^(1209|1213)\d{8}$/.test(numero)) numero = `R${numero}`;
     const remito = await this.repo.buscarPorNumero(numero);
     if (!remito) {
       throw new NotFoundException(

@@ -38,8 +38,12 @@ export class BuscarComponent {
     this.error.set('');
     this.ok.set('');
     this.opciones.set([]);
-    const texto = normalizarRemito(this.numero);
+    let texto = normalizarRemito(this.numero);
     if (!texto) return;
+
+    if (/^(1209|1213)\d{8}$/.test(texto)) {
+      texto = `R${texto}`;
+    }
 
     // Número completo (R1209 o R1213): búsqueda directa.
     if (REGEX_REMITO.test(texto) || REGEX_REMITO_PROVEEDOR.test(texto)) {

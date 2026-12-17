@@ -1,10 +1,10 @@
 <div class="cabecera">
   <h1>Buscar / actualizar remito</h1>
-  <p>Escribí el número completo (R1209 o R1213) o los últimos dígitos (ej. 25, R1213-25).</p>
+  <p>Escribí el número completo (R1213 o R1209) o los últimos dígitos (ej. 023, R1213, R1213-25).</p>
 </div>
 
 <div class="busqueda">
-  <input [(ngModel)]="numero" placeholder="Ej: 25, R1213-25 o R120910000025" (keyup.enter)="buscar()" autofocus />
+  <input [(ngModel)]="numero" placeholder="Ej: 023, R1213, R1213-25 o R120910000025" (keyup.enter)="buscar()" autofocus />
   <button class="btn" (click)="buscar()">Buscar</button>
 </div>
 

@@ -47,18 +47,23 @@ export type BusquedaRemito =
 
 /**
  * Interpreta una búsqueda de remito:
- * - Solo dígitos (1 a 8): busca por últimos dígitos en R1213 y R1209 (ej. '25')
- * - Prefijo + dígitos cortos (ej. 'R1213-25' o 'R1209-25'): últimos dígitos en ese prefijo
+ * - Solo dígitos (1 a 8): busca por últimos dígitos priorizando R1213 y luego R1209 (ej. '023')
+ * - Prefijo (con o sin dígitos cortos, ej. 'R1213', 'R1213-25', 'R1209-25'): filtra por ese prefijo
+ * - Prefijo completo sin 'R' (ej. '121300000023' o '120910000023'): se completa con 'R'
  * - Cualquier otro caso: búsqueda exacta del remito normalizado
  */
 export function parsearBusquedaRemito(texto: string): BusquedaRemito | null {
-  const q = normalizarNumeroRemito(texto);
+  let q = normalizarNumeroRemito(texto);
   if (!q) return null;
+
+  if (/^(1209|1213)\d{8}$/.test(q)) {
+    q = `R${q}`;
+  }
 
   if (/^\d{1,8}$/.test(q)) {
     return { tipo: 'sufijo', sufijo: q, prefijo: '' };
   }
-  const mPrefCorto = q.match(/^(R1209|R1213)(\d{1,7})$/);
+  const mPrefCorto = q.match(/^(R1209|R1213)(\d{0,7})$/);
   if (mPrefCorto) {
     return {
       tipo: 'sufijo',

@@ -47,8 +47,13 @@ describe('formato de remito (intercompany R1209 y proveedor R1213)', () => {
     expect(expandirRemito('25', 'proveedor')).toBe('R121300000025');
     expect(expandirRemito('R1213-25', 'proveedor')).toBe('R121300000025');
   });
-  it('parsea búsquedas por sufijo, prefijo corto y exacta', () => {
+  it('parsea búsquedas por sufijo, prefijo solo, prefijo corto y exacta', () => {
     expect(parsearBusquedaRemito('25')).toEqual({ tipo: 'sufijo', sufijo: '25', prefijo: '' });
+    expect(parsearBusquedaRemito('R1213')).toEqual({
+      tipo: 'sufijo',
+      sufijo: '',
+      prefijo: 'R1213',
+    });
     expect(parsearBusquedaRemito('r1213-25')).toEqual({
       tipo: 'sufijo',
       sufijo: '25',
@@ -58,6 +63,10 @@ describe('formato de remito (intercompany R1209 y proveedor R1213)', () => {
       tipo: 'sufijo',
       sufijo: '0025',
       prefijo: 'R1209',
+    });
+    expect(parsearBusquedaRemito('121300000025')).toEqual({
+      tipo: 'exacta',
+      query: 'R121300000025',
     });
     expect(parsearBusquedaRemito('R1213-00000025')).toEqual({
       tipo: 'exacta',
