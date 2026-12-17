@@ -15,7 +15,7 @@ puras, pruebas automatizadas y migración de negocio).
 ### Capturas
 
 <p align="center">
-  <img src="docs/screenshots/login.png" alt="Pantalla de ingreso" width="700">
+  <img src="docs/screenshots/Login.png" alt="Pantalla de ingreso" width="700">
 </p>
 
 <p align="center">
