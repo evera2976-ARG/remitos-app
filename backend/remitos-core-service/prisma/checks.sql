@@ -3,7 +3,7 @@
 -- Prisma crea las columnas en camelCase, por eso van entre comillas.
 ALTER TABLE remitos DROP CONSTRAINT IF EXISTS remitos_numero_formato;
 ALTER TABLE remitos
-  ADD CONSTRAINT remitos_numero_formato CHECK (numero ~ '^R12091[0-9]{7}$');
+  ADD CONSTRAINT remitos_numero_formato CHECK (numero ~ '^R12091[0-9]{7}$') NOT VALID;
 
 ALTER TABLE remitos DROP CONSTRAINT IF EXISTS remitos_proveedor_formato;
 ALTER TABLE remitos
