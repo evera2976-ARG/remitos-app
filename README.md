@@ -15,20 +15,35 @@ puras, pruebas automatizadas y migración de negocio).
 ### Capturas
 
 <p align="center">
-  <img src="docs/screenshots/01-login.png" alt="Pantalla de ingreso" width="700">
+  <img src="docs/screenshots/login.png" alt="Pantalla de ingreso" width="700">
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/02-inicio.png" alt="Pantalla de inicio" width="700">
+  <img src="docs/screenshots/inicio.png" alt="Pantalla de inicio" width="700">
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/03-buscar.png" alt="Búsqueda de un remito con su avance e historial" width="700">
+  <img src="docs/screenshots/busqueda1.png" alt="Búsqueda de un remito con su avance e historial" width="700">
+</p>
+<p align="center">
+  <img src="docs/screenshots/busqueda2.png" alt="Búsqueda de un remito con su avance e historial" width="700">
+</p>
+
+
+<p align="center">
+  <img src="docs/screenshots/consultas1.png" alt="Consultas con indicadores de demora y duración" width="700">
+</p>
+<p align="center">
+  <img src="docs/screenshots/consultas2.png" alt="Consultas con indicadores de demora y duración" width="700">
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/04-consultas.png" alt="Consultas con indicadores de demora y duración" width="700">
+  <img src="docs/screenshots/carga1.png" alt="Carga de un nuevo remito" width="700">
 </p>
+<p align="center">
+  <img src="docs/screenshots/carga2.png" alt="Carga de un nuevo remito" width="700">
+</p>
+
 
 ### Arquitectura
 
