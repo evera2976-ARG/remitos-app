@@ -89,7 +89,7 @@
         <h3>Mayor demora en el cierre</h3>
         <span>Top 3 · promedio del remito a la presentación (días hábiles)</span>
       </div>
-      @if (r.kpis.topFarmacias.length) {
+      @if (r.kpis.topFarmacias?.length) {
         <ul class="top-lista">
           @for (t of r.kpis.topFarmacias; track t.farmacia) {
             <li>
@@ -101,12 +101,12 @@
             </li>
           }
         </ul>
-        @if (r.kpis.minRemitosTop > 1) {
-          <p class="top-nota">Solo farmacias con al menos {{ r.kpis.minRemitosTop }} remitos medidos</p>
+        @if ((r.kpis.minRemitosTop ?? 3) > 1) {
+          <p class="top-nota">Solo farmacias con al menos {{ r.kpis.minRemitosTop ?? 3 }} remitos medidos</p>
         }
       } @else {
         <p class="top-nota">
-          {{ r.kpis.minRemitosTop > 1 ? 'Ninguna farmacia llega a ' + r.kpis.minRemitosTop + ' remitos medidos con estos filtros' : 'Sin datos para mostrar' }}
+          {{ (r.kpis.minRemitosTop ?? 3) > 1 ? 'Ninguna farmacia llega a ' + (r.kpis.minRemitosTop ?? 3) + ' remitos medidos con estos filtros' : 'Sin datos para mostrar' }}
         </p>
       }
     </div>
@@ -116,7 +116,7 @@
         <h3>Más inconvenientes</h3>
         <span>Top 3 · remitos con «Tiene inconvenientes» = Sí</span>
       </div>
-      @if (r.kpis.topInconvenientes.length) {
+      @if (r.kpis.topInconvenientes?.length) {
         <ul class="top-lista">
           @for (t of r.kpis.topInconvenientes; track t.farmacia) {
             <li>
