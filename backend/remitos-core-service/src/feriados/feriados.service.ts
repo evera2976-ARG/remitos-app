@@ -39,9 +39,10 @@ export class FeriadosService {
     return { feriados: await this.comoConjunto(), hoy: hoyIso(this.zona) };
   }
 
-  /** Conjunto de fechas ISO para pasar a las reglas de días hábiles. */
+  /** Conjunto de fechas ISO (solo días marcados como no hábiles) para las reglas de días hábiles. */
   async comoConjunto(): Promise<Set<IsoDate>> {
     const filas = await this.prisma.feriado.findMany({
+      where: { esNoHabil: true },
       select: { fecha: true },
     });
     return new Set(filas.map((f) => dateAIso(f.fecha)));

@@ -109,14 +109,18 @@ model Remito {
   id                     Int           @id @default(autoincrement())
   /// Formato R1209 + 8 dígitos (validado en la app y con CHECK en SQL)
   numero                 String        @unique @db.VarChar(16)
+  /// Remito del proveedor (R1213 + 8 dígitos), el que se presenta a la obra social
+  remitoProveedor        String?       @unique @db.VarChar(16)
   estadoManual           String?
   estadoManualRef        EstadoManual? @relation(fields: [estadoManual], references: [nombre])
   observacionesPresentar String?
   obsRed                 String?
   oc                     String?
+  telefono               String?       @db.VarChar(30)
 
-  fechaRemito       DateTime? @db.Date
-  fechaRecupero     DateTime? @db.Date
+  fechaRemito          DateTime? @db.Date
+  fechaRemitoProveedor DateTime? @db.Date
+  fechaRecupero        DateTime? @db.Date
   fechaPv           DateTime? @db.Date
   fechaConfFarmacia DateTime? @db.Date
   fechaConfPaciente DateTime? @db.Date
@@ -163,6 +167,8 @@ model RemitoItem {
 model Feriado {
   fecha       DateTime @id @db.Date
   descripcion String?
+  /// Si es false (ej. día no laborable turístico), se cuenta como hábil
+  esNoHabil   Boolean  @default(true)
 
   @@map("feriados")
 }

@@ -35,9 +35,15 @@ export class ItemRemitoDto {
 }
 
 export class CrearRemitoDto {
-  @ApiProperty({ example: 'R120900000365' })
+  @ApiProperty({ example: 'R120910000365' })
   @IsString()
   numero: string;
+
+  @ApiPropertyOptional({ example: 'R121300000365', nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  remitoProveedor?: string | null;
 
   @ApiPropertyOptional({
     enum: ESTADOS_MANUALES,
@@ -49,10 +55,21 @@ export class CrearRemitoDto {
   @IsIn(ESTADOS_MANUALES as readonly string[])
   estadoManual?: string | null;
 
-  @ApiPropertyOptional({ example: '2026-03-10' })
+  @ApiPropertyOptional({ example: '2026-03-10', nullable: true })
   @IsOptional()
   @Matches(FECHA_ISO, { message: MSG_FECHA })
-  fechaRemito?: string;
+  fechaRemito?: string | null;
+
+  @ApiPropertyOptional({ example: '2026-03-11', nullable: true })
+  @IsOptional()
+  @Matches(FECHA_ISO, { message: MSG_FECHA })
+  fechaRemitoProveedor?: string | null;
+
+  @ApiPropertyOptional({ example: '+54 9 3584 123456', nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  telefono?: string | null;
 
   @ApiPropertyOptional()
   @IsOptional()

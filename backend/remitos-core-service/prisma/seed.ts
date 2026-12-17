@@ -44,17 +44,28 @@ const MEDICAMENTOS: Array<[string, string]> = [
   ['SKU-0004', 'Medicamento W 5mg'],
 ];
 
-// Para cargar un feriado nuevo: agregarlo acá y ejecutar `npm run prisma:seed`
-// (es repetible). También se puede insertar directo en la tabla `feriados` desde DBeaver.
-const FERIADOS: Array<[string, string]> = [
-  ['2026-01-01', 'Año Nuevo'],
-  ['2026-03-24', 'Día de la Memoria'],
-  ['2026-04-02', 'Día del Veterano de Malvinas'],
-  ['2026-05-01', 'Día del Trabajador'],
-  ['2026-05-25', 'Revolución de Mayo'],
-  ['2026-07-09', 'Día de la Independencia'],
-  ['2026-12-08', 'Inmaculada Concepción'],
-  ['2026-12-25', 'Navidad'],
+// [fecha, descripción, ¿cuenta como no hábil?]
+// Calendario oficial 2026 de Argentina. Los "días no laborables con fines turísticos"
+// vienen en false (cuentan como hábiles); pasarlos a true si no se trabaja esos días.
+const FERIADOS: Array<[string, string, boolean]> = [
+  ['2026-01-01', 'Año Nuevo', true],
+  ['2026-02-16', 'Carnaval', true],
+  ['2026-02-17', 'Carnaval', true],
+  ['2026-03-23', 'Día no laborable con fines turísticos', false],
+  ['2026-03-24', 'Día Nacional de la Memoria por la Verdad y la Justicia', true],
+  ['2026-04-02', 'Día del Veterano y de los Caídos en Malvinas / Jueves Santo', true],
+  ['2026-04-03', 'Viernes Santo', true],
+  ['2026-05-01', 'Día del Trabajador', true],
+  ['2026-05-25', 'Día de la Revolución de Mayo', true],
+  ['2026-06-15', 'Paso a la Inmortalidad del Gral. Güemes (trasladado)', true],
+  ['2026-07-09', 'Día de la Independencia', true],
+  ['2026-07-10', 'Día no laborable con fines turísticos', false],
+  ['2026-08-17', 'Paso a la Inmortalidad del Gral. San Martín', true],
+  ['2026-10-12', 'Día del Respeto a la Diversidad Cultural', true],
+  ['2026-11-23', 'Día de la Soberanía Nacional', true],
+  ['2026-12-07', 'Día no laborable con fines turísticos', false],
+  ['2026-12-08', 'Día de la Inmaculada Concepción de María', true],
+  ['2026-12-25', 'Navidad', true],
 ];
 
 function iso(base: Date, dias: number): Date {
@@ -131,12 +142,12 @@ async function main() {
     medId.push(m.id);
   }
 
-  for (const [fecha, descripcion] of FERIADOS) {
+  for (const [fecha, descripcion, esNoHabil] of FERIADOS) {
     const f = new Date(`${fecha}T00:00:00.000Z`);
     await prisma.feriado.upsert({
       where: { fecha: f },
-      update: { descripcion },
-      create: { fecha: f, descripcion },
+      update: { descripcion, esNoHabil },
+      create: { fecha: f, descripcion, esNoHabil },
     });
   }
 
@@ -159,12 +170,17 @@ async function main() {
   // El estado NO se guarda: se calcula con los datos. Cada escenario
   // completa los campos que producen cada estado (ver src/domain/estados.ts).
   for (let i = 1; i <= 40; i++) {
-    const numero = `R1209${String(i).padStart(8, '0')}`;
+    const numero = `R12091${String(i).padStart(7, '0')}`;
     if (await prisma.remito.findUnique({ where: { numero } })) continue;
 
     const escenario = i % 8;
     const fechaRemito = iso(hoy, -(5 + ((i * 7) % 60)));
     const datos: Record<string, unknown> = {};
+    // Los pedidos impares tienen remito del proveedor (R1213); los pares simulan pedidos anteriores sin R1213
+    if (i % 2 === 1) {
+      datos.remitoProveedor = `R1213${String(i).padStart(8, '0')}`;
+      datos.fechaRemitoProveedor = iso(fechaRemito, 1);
+    }
     let nombreFarmacia = nombresFarmacias[i % 4]; // solo farmacias
     switch (escenario) {
       case 0: // PEDIDO NUEVO
@@ -210,6 +226,7 @@ async function main() {
         numero,
         fechaRemito,
         oc: `OC-${2000 + i}`,
+        telefono: `+54 9 3584 ${String(100000 + i)}`,
         farmaciaId: farmaciaId.get(nombreFarmacia)!,
         afiliadoId: afiliados[i % afiliados.length].id,
         items: { create: items },

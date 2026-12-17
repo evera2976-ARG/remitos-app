@@ -7,11 +7,11 @@ import { configurarApp } from '../src/app.setup';
 export const API = '/remitos-back';
 
 /**
- * Los tests crean remitos con números R120999xxxxxx (el seed usa R1209000000xx)
+ * Los tests crean remitos con números R1209199xxxxx (el seed usa R1209100000xx)
  * y los borran al terminar: nunca tocan los datos de demostración.
  */
-export const PREFIJO_TEST = 'R120999';
-export const numeroTest = (n: number) => `${PREFIJO_TEST}${String(n).padStart(6, '0')}`;
+export const PREFIJO_TEST = 'R1209199';
+export const numeroTest = (n: number) => `${PREFIJO_TEST}${String(n).padStart(5, '0')}`;
 
 /** Levanta la app completa (mismos módulos, prefijo y validaciones que la real). */
 export async function crearApp(

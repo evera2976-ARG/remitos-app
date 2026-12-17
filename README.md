@@ -4,9 +4,12 @@
 
 ## Español
 
-Sistema para registrar, actualizar y consultar remitos de entrega, con indicadores
-de demora y duración del proceso en días hábiles. Nació como un sistema en
-Google Sheets + Apps Script y se migra a un stack web moderno.
+Sistema para registrar, actualizar y consultar remitos de entrega (doble remito:
+intercompany `R1209` y proveedor `R1213`), con indicadores de demora y duración
+del proceso en días hábiles, rankings de farmacias y exportación CSV. Nació como
+un sistema en Google Sheets + Apps Script y se migró a un stack web moderno con
+**desarrollo asistido por IA agéntica** (arquitectura por capas, reglas de dominio
+puras, pruebas automatizadas y migración de negocio).
 **Todos los datos de ejemplo son ficticios.**
 
 ### Capturas
@@ -127,11 +130,11 @@ Conexión desde DBeaver: PostgreSQL · localhost:5432 · base `remitos_core` · 
 
 ### Tests
 
-- `npm test` — reglas de negocio (estados, días hábiles, KPIs, diff): funciones puras, no necesitan base.
+- `npm test` — reglas de negocio (estados, doble remito `R1209`/`R1213`, teléfono, días hábiles, demora/duración, KPIs y rankings Top 3, diff): funciones puras, no necesitan base.
 - `npm run test:e2e` — peticiones HTTP reales contra la API y PostgreSQL: login, permisos por rol
-  (ADMIN / LECTURA), alta y modificación de remitos, validaciones, historial de auditoría y consultas.
+  (ADMIN / LECTURA), alta y modificación de remitos (`R1209` y `R1213`), validaciones de fechas/teléfono, búsqueda por últimos dígitos, historial de auditoría y consultas.
   Requiere la base levantada y con datos de demo (`npm run db:up` y `npm run prisma:seed`).
-  Los remitos de prueba usan números `R120999xxxxxx` y se borran al terminar, sin tocar los datos de demo.
+  Los remitos de prueba usan números `R1209199xxxxx` y se borran al terminar, sin tocar los datos de demo.
   Un test simula una falla de auditoría y comprueba que el cambio no queda guardado (transacción).
 
 ### Demo en internet (Render + Neon)
@@ -179,16 +182,18 @@ erDiagram
 
 Cada ítem del remito lleva su cantidad y su **serie de trazabilidad**; el medicamento se identifica por SKU.
 La obra social del remito se obtiene a través del afiliado (no se duplica).
+Cada remito almacena además el **remito del proveedor (`R1213`)** con su fecha (`fechaRemitoProveedor`) y el **teléfono** de contacto; los feriados incluyen el flag `esNoHabil` para distinguir feriados efectivos de días no laborables turísticos.
 
 ### Endpoints principales (prefijo `/remitos-back`)
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET | `/remitos/:numero` | Buscar un remito |
-| POST | `/remitos` | Cargar remito nuevo |
-| PATCH | `/remitos/:numero` | Actualizar campos |
+| GET | `/remitos?q=...` | Sugerir/buscar por `R1209`, `R1213`, últimos dígitos o prefijo + cortos (`R1213-25`) |
+| GET | `/remitos/:numero` | Buscar un remito por `R1209` o `R1213` (tolera guiones y espacios) |
+| POST | `/remitos` | Cargar remito nuevo (intercompany `R1209` + opcional `R1213` y teléfono) |
+| PATCH | `/remitos/:numero` | Actualizar campos (busca por `R1209` o `R1213`) |
 | GET | `/remitos/:numero/historial` | Historial de cambios |
-| GET | `/consultas` | Listado filtrable con KPIs |
+| GET | `/consultas` | Listado filtrable (estado, obra social, `medidoDesde`, `R1209`, `R1213`, serie, texto) con KPIs y Top 3 |
 | GET | `/farmacias`, `/obras-sociales`, `/medicamentos` | Catálogos |
 | GET / POST | `/afiliados` | Listar / crear afiliados |
 | POST | `/medicamentos` | Crear medicamento (SKU único) |
@@ -196,11 +201,12 @@ La obra social del remito se obtiene a través del afiliado (no se duplica).
 ### Mantenimiento: cargar un feriado
 
 Los feriados viven solo en la base (tabla `feriados`), sin endpoint. No hace falta reiniciar nada:
-la duración en días hábiles se recalcula sola en cada consulta.
+la demora y la duración en días hábiles se recalculan solas en cada consulta.
+El campo `"esNoHabil"` indica si el día se descuenta (`true`, por defecto) o si es un día no laborable turístico que cuenta como hábil (`false`).
 
 ```sql
-INSERT INTO feriados (fecha, descripcion)
-VALUES ('2026-12-31', 'Feriado puente')
+INSERT INTO feriados (fecha, descripcion, "esNoHabil")
+VALUES ('2026-12-31', 'Feriado puente', true)
 ON CONFLICT (fecha) DO NOTHING;
 ```
 
@@ -219,16 +225,20 @@ O agregarlo al arreglo `FERIADOS` de `backend/remitos-core-service/prisma/seed.t
 
 ### Decisiones de diseño
 
-- El número de remito se valida con `R1209` + 8 dígitos en la app y con un CHECK en SQL.
-- `estado`, `estadoGeneral`, tipo de conformidad, demora y duración se **calculan** (traducción fiel de las fórmulas de las columnas H, C y D de la planilla, en `src/domain/estados.ts`); no se guardan. Los estados que la hoja cargaba a mano se guardan en `estadoManual` y tienen prioridad.
-- Los cambios quedan en la tabla `auditoria` (equivale a la hoja LOG).
-- Hoja de ruta: autenticación JWT, pantallas Angular, migración de datos desde la planilla.
+- **Doble remito (`R1209` y `R1213`)**: el remito intercompany se valida con `R1209` + `1` + 7 dígitos (`^R12091\d{7}$`) y el del proveedor con `R1213` + 8 dígitos (`^R1213\d{8}$`), ambos con expansión automática de últimos dígitos y restricciones CHECK en SQL (unicidad, formato, `fechaRemitoProveedor` requiere `remitoProveedor`, y `fechaRemitoProveedor >= fechaRemito`).
+- **Base de medición, demora y duración en días hábiles**: `medidoDesde` prioriza la fecha del remito del proveedor (`R1213`) y usa `R1209` como respaldo si falta (`USAR_FECHA_INTERCOMPANY_SI_FALTA_PROVEEDOR=true`). Tanto la demora como la duración total se calculan en **días hábiles** descontando fines de semana y feriados con `esNoHabil = true`.
+- **Presentación y teléfono**: `EXIGIR_REMITO_PROVEEDOR_PARA_PRESENTAR` permite exigir `R1213` al cargar `fechaPresentacion` (desactivado por defecto para compatibilidad con pedidos históricos). El teléfono acepta formato libre con entre 8 y 15 dígitos.
+- **Estados calculados**: `estado`, `estadoGeneral`, tipo de conformidad, `medidoDesde`, demora y duración se **calculan** (traducción fiel de las fórmulas de las columnas H, C y D de la planilla, en `src/domain/estados.ts` y `src/domain/remito.rules.ts`); no se guardan. Los estados que la hoja cargaba a mano se guardan en `estadoManual` y tienen prioridad.
+- **KPIs, rankings y CSV**: `/consultas` calcula el Top 3 de farmacias con mayor duración promedio (mínimo `MIN_REMITOS_TOP_FARMACIAS=3` remitos medidos) y el Top 3 con más inconvenientes; el frontend incluye accesos rápidos desde Inicio, filtros completos y descarga CSV UTF-8 con protección contra inyección de fórmulas (`=`, `+`, `-`, `@`).
+- **Auditoría**: los cambios quedan en la tabla `auditoria` dentro de la misma transacción (equivale a la hoja LOG).
 
 ## English
 
-Full-stack system to register, update and query delivery notes ("remitos") with
-KPIs for delay and total duration in business days. Originally built on Google
-Sheets + Apps Script, now being migrated to NestJS + PostgreSQL + Angular.
+Full-stack system to register, update and query delivery notes ("remitos") — supporting
+both intercompany (`R1209`) and supplier (`R1213`) delivery notes — with KPIs for
+delay and total duration in business days, top-3 pharmacy rankings, and CSV export.
+Originally built on Google Sheets + Apps Script and migrated to NestJS + PostgreSQL + Angular
+using **agentic AI-assisted development**.
 See the Spanish section for setup; Swagger is served at
 `http://localhost:5002/remitos-back/api`. All sample data is fictitious.
 

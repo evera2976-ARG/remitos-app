@@ -6,7 +6,12 @@ import { AuthService } from '../core/auth.service';
 import { PASOS, PasoPipe, TonoPipe } from '../core/ui';
 import { CAMPOS } from '../core/constantes';
 import { EventoAuditoria, Remito } from '../core/models';
-import { REGEX_REMITO } from '../core/remito.utils';
+import {
+  completarRemito,
+  normalizarRemito,
+  REGEX_REMITO,
+  REGEX_REMITO_PROVEEDOR,
+} from '../core/remito.utils';
 
 @Component({
   selector: 'app-buscar',
@@ -33,11 +38,11 @@ export class BuscarComponent {
     this.error.set('');
     this.ok.set('');
     this.opciones.set([]);
-    const texto = this.numero.trim().toUpperCase();
+    const texto = normalizarRemito(this.numero);
     if (!texto) return;
 
-    // Número completo: búsqueda directa.
-    if (REGEX_REMITO.test(texto)) {
+    // Número completo (R1209 o R1213): búsqueda directa.
+    if (REGEX_REMITO.test(texto) || REGEX_REMITO_PROVEEDOR.test(texto)) {
       this.api.buscar(texto).subscribe({
         next: (r) => this.cargar(r),
         error: (e) => this.fallo(e),
@@ -45,12 +50,12 @@ export class BuscarComponent {
       return;
     }
 
-    // Últimos dígitos: 1 coincidencia se abre sola; varias, se elige.
+    // Últimos dígitos o prefijo corto: 1 coincidencia se abre sola; varias, se elige.
     this.api.sugerir(texto).subscribe({
       next: (lista) => {
         if (lista.length === 0) {
           this.remito.set(null);
-          this.error.set(`No hay remitos que terminen en «${texto}».`);
+          this.error.set(`No hay remitos que coincidan con «${this.numero.trim()}».`);
         } else if (lista.length === 1) {
           this.cargar(lista[0]);
         } else {
@@ -65,6 +70,12 @@ export class BuscarComponent {
   elegir(r: Remito) {
     this.opciones.set([]);
     this.cargar(r);
+  }
+
+  expandirCampo(clave: string) {
+    if (clave === 'remitoProveedor' && this.form[clave]) {
+      this.form[clave] = completarRemito(String(this.form[clave]), 'proveedor');
+    }
   }
 
   private fallo(e: unknown) {
@@ -93,7 +104,8 @@ export class BuscarComponent {
     this.original = {};
     this.form = {};
     for (const c of CAMPOS) {
-      const v = (r as any)[c.clave] ?? '';
+      const crudo = (r as any)[c.clave];
+      const v = c.tipo === 'checkbox' ? Boolean(crudo) : (crudo ?? '');
       this.original[c.clave] = v;
       this.form[c.clave] = v;
     }
@@ -103,7 +115,20 @@ export class BuscarComponent {
     // Solo se envía lo que cambió.
     const cambios: Record<string, unknown> = {};
     for (const c of CAMPOS) {
-      const nuevo = this.form[c.clave];
+      let nuevo = this.form[c.clave];
+      if (c.clave === 'remitoProveedor' && nuevo) {
+        nuevo = completarRemito(String(nuevo), 'proveedor');
+        this.form[c.clave] = nuevo;
+      }
+
+      if (c.tipo === 'checkbox') {
+        const val = Boolean(nuevo);
+        if (val !== Boolean(this.original[c.clave])) {
+          cambios[c.clave] = val;
+        }
+        continue;
+      }
+
       const vacio = nuevo === '' || nuevo === null || nuevo === undefined;
       const antes = this.original[c.clave] ?? '';
       if ((vacio ? '' : nuevo) !== antes) {
@@ -113,6 +138,15 @@ export class BuscarComponent {
     }
     if (Object.keys(cambios).length === 0) {
       this.ok.set('No hay cambios para guardar.');
+      return;
+    }
+    if (
+      cambios['remitoProveedor'] &&
+      !REGEX_REMITO_PROVEEDOR.test(String(cambios['remitoProveedor']))
+    ) {
+      this.error.set(
+        'El remito del proveedor debe ser R1213 seguido de 8 dígitos (ej. R1213-00000001) o sus últimos dígitos.',
+      );
       return;
     }
     if (r.presentado && !confirm('Este remito ya está PRESENTADO. ¿Confirmás el cambio?')) return;

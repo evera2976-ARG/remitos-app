@@ -17,7 +17,7 @@ export class RemitosController {
   ) {}
 
   @Get()
-  @ApiOperation({ summary: 'Buscar remitos por los últimos dígitos del número (?q=365)' })
+  @ApiOperation({ summary: 'Buscar remitos por R1209, R1213 o últimos dígitos (?q=25)' })
   sugerir(@Query('q') q: string) {
     return this.service.sugerir(q);
   }
@@ -31,7 +31,7 @@ export class RemitosController {
   @Get(':numero/historial')
   @ApiOperation({ summary: 'Historial de cambios de un remito' })
   historial(@Param('numero') numero: string) {
-    return this.auditoria.historialDeRemito(numero.trim().toUpperCase());
+    return this.auditoria.historialDeRemito(numero);
   }
 
   @Post()

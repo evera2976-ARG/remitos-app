@@ -11,6 +11,9 @@ import {
 } from '../domain';
 import { OrdenConsultaEnum } from './model/consulta-service.enum';
 
+export const BASES_MEDICION = ['R1213', 'R1209'] as const;
+export type BaseMedicionFiltro = (typeof BASES_MEDICION)[number];
+
 export class ConsultaQueryDto {
   @ApiPropertyOptional({ enum: ESTADOS_REMITO })
   @IsOptional()
@@ -39,7 +42,40 @@ export class ConsultaQueryDto {
   @IsInt()
   farmaciaId?: number;
 
-  @ApiPropertyOptional({ description: 'Busca en número, afiliado, OC, serie de trazabilidad, SKU y observaciones' })
+  @ApiPropertyOptional({ description: 'Filtra por nombre parcial de farmacia' })
+  @IsOptional()
+  @IsString()
+  farmacia?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(({ value }) => Number(value))
+  @IsInt()
+  obraSocialId?: number;
+
+  @ApiPropertyOptional({ enum: BASES_MEDICION, description: 'Filtra por base de medición de tiempos' })
+  @IsOptional()
+  @IsIn(BASES_MEDICION as readonly string[])
+  medidoDesde?: BaseMedicionFiltro;
+
+  @ApiPropertyOptional({ description: 'Filtra remito interno (R1209) por últimos dígitos o parcial' })
+  @IsOptional()
+  @IsString()
+  remito?: string;
+
+  @ApiPropertyOptional({ description: 'Filtra remito proveedor (R1213) por últimos dígitos o parcial' })
+  @IsOptional()
+  @IsString()
+  remitoProveedor?: string;
+
+  @ApiPropertyOptional({ description: 'Filtra por serie de trazabilidad parcial' })
+  @IsOptional()
+  @IsString()
+  numeroSerie?: string;
+
+  @ApiPropertyOptional({
+    description: 'Busca en remitos (R1209/R1213), farmacia, afiliado, OC, serie, SKU y observaciones',
+  })
   @IsOptional()
   @IsString()
   texto?: string;

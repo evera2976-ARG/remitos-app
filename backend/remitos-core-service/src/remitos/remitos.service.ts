@@ -15,7 +15,10 @@ import {
   EntradaEstado,
   estadoEfectivo,
   esFechaIsoValida,
+  expandirRemito,
   normalizarNumeroRemito,
+  normalizarTelefono,
+  parsearBusquedaRemito,
   validarCoherencia,
 } from '../domain';
 import { CatalogosService } from '../catalogos/catalogos.service';
@@ -27,6 +30,9 @@ import { aVista, CAMPOS_FECHA, fechasADate, RemitoCompleto } from './remito.mapp
 import { ItemEntrada, RemitosRepository } from './remitos.repository';
 
 const ETIQUETAS_CAMPOS: Record<string, string> = {
+  remitoProveedor: 'Remito proveedor (R1213)',
+  fechaRemitoProveedor: 'Fecha remito proveedor (R1213)',
+  telefono: 'Teléfono',
   estadoManual: 'Estado manual',
   fechaRemito: 'Fecha remito',
   fechaRecupero: 'Fecha recupero',
@@ -48,12 +54,17 @@ const ETIQUETAS_CAMPOS: Record<string, string> = {
 /** Datos que intervienen en las reglas de negocio (estado y coherencia de fechas). */
 type DatosNegocio = EntradaEstado & {
   fechaRemito?: string | null;
+  fechaRemitoProveedor?: string | null;
   fechaPresentacion?: string | null;
+  remitoProveedor?: string | null;
 };
 
 @Injectable()
 export class RemitosService {
   private readonly regex: RegExp;
+  private readonly regexProveedor: RegExp;
+  private readonly usarIntercompanySiFalta: boolean;
+  private readonly exigirProveedorParaPresentar: boolean;
 
   constructor(
     private readonly repo: RemitosRepository,
@@ -63,32 +74,52 @@ export class RemitosService {
     config: ConfigService,
   ) {
     this.regex = crearRegexRemito(
-      config.get<string>('REMITO_REGEX') ?? '^R1209\\d{8}$',
+      config.get<string>('REMITO_REGEX') ?? '^R12091\\d{7}$',
     );
+    this.regexProveedor = crearRegexRemito(
+      config.get<string>('REMITO_PROVEEDOR_REGEX') ?? '^R1213\\d{8}$',
+    );
+    this.usarIntercompanySiFalta =
+      config.get<string>('USAR_FECHA_INTERCOMPANY_SI_FALTA_PROVEEDOR') !== 'false';
+    this.exigirProveedorParaPresentar =
+      config.get<string>('EXIGIR_REMITO_PROVEEDOR_PARA_PRESENTAR') === 'true';
   }
 
   async buscar(numeroCrudo: string): Promise<RemitoVistaModel> {
     const numero = normalizarNumeroRemito(numeroCrudo);
     const remito = await this.repo.buscarPorNumero(numero);
-    if (!remito) throw new NotFoundException(`No existe el remito ${numero}`);
+    if (!remito) {
+      throw new NotFoundException(
+        `El remito '${numero}' no existe (se busca por R1209 y R1213).`,
+      );
+    }
     return this.vista(remito);
   }
 
-  /** Búsqueda por los últimos dígitos: "365" encuentra R120900000365. */
+  /**
+   * Búsqueda flexible por R1209, R1213, últimos dígitos ('25') o prefijo + cortos ('R1213-25').
+   */
   async sugerir(textoCrudo: string): Promise<RemitoVistaModel[]> {
-    // Solo letras y números: evita comodines en la consulta.
-    const q = normalizarNumeroRemito(textoCrudo ?? '').replace(/[^A-Z0-9]/g, '');
-    if (q.length < 2) return [];
-    const filas = await this.repo.buscarPorTerminacion(q, 10);
+    const busqueda = parsearBusquedaRemito(textoCrudo ?? '');
+    if (!busqueda) return [];
+
     const { feriados, hoy } = await this.feriados.contextoTiempo();
-    return filas.map((r) => aVista(r, feriados, hoy));
+    if (busqueda.tipo === 'exacta') {
+      const encontrado = await this.repo.buscarPorNumero(busqueda.query);
+      return encontrado
+        ? [aVista(encontrado, feriados, hoy, this.usarIntercompanySiFalta)]
+        : [];
+    }
+
+    const filas = await this.repo.buscarPorSufijo(busqueda.sufijo, busqueda.prefijo, 20);
+    return filas.map((r) => aVista(r, feriados, hoy, this.usarIntercompanySiFalta));
   }
 
   async crear(dto: CrearRemitoDto, usuarioId?: number): Promise<RemitoVistaModel> {
-    const numero = normalizarNumeroRemito(dto.numero);
+    const numero = expandirRemito(dto.numero, 'intercompany');
     if (!this.regex.test(numero)) {
       throw new BadRequestException(
-        'Formato de remito inválido. Debe ser R1209 seguido de 8 dígitos.',
+        `El remito intercompany '${numero}' no tiene un formato válido. Debe ser R1209 seguido de 8 dígitos empezando con 1 (ej. R120910000001).`,
       );
     }
     if (await this.repo.existe(numero)) {
@@ -96,15 +127,30 @@ export class RemitosService {
     }
 
     const { numero: _omitido, items, ...resto } = dto;
-    this.validarFechas(resto);
-    const farmacia = await this.nombreFarmacia(resto.farmaciaId);
-    this.validarNegocio(resto, resto.estadoManual, farmacia);
+    const normalizado = this.normalizarCamposTexto(resto);
+    this.validarFechas(normalizado);
+
+    if (normalizado.remitoProveedor) {
+      if (await this.repo.existeProveedor(normalizado.remitoProveedor)) {
+        throw new ConflictException(
+          `El remito del proveedor '${normalizado.remitoProveedor}' ya está cargado en otro pedido.`,
+        );
+      }
+    }
+
+    const farmacia = await this.nombreFarmacia(normalizado.farmaciaId);
+    this.validarNegocio(
+      normalizado,
+      normalizado.estadoManual,
+      farmacia,
+      Boolean(normalizado.fechaPresentacion),
+    );
 
     // El remito y su registro de auditoría se guardan juntos: o ambos o ninguno.
     const creado = await this.conRefs(() =>
       this.repo.enTransaccion(async (tx) => {
         const nuevo = await this.repo.crear(
-          { ...(fechasADate(resto) as Prisma.RemitoUncheckedCreateInput), numero },
+          { ...(fechasADate(normalizado) as Prisma.RemitoUncheckedCreateInput), numero },
           items ?? [],
           tx,
         );
@@ -112,7 +158,7 @@ export class RemitosService {
           'CREAR',
           nuevo.id,
           {
-            estado: estadoEfectivo({ ...resto, farmacia }, resto.estadoManual),
+            estado: estadoEfectivo({ ...normalizado, farmacia }, normalizado.estadoManual),
             items: (items ?? []).length,
           },
           usuarioId,
@@ -130,12 +176,22 @@ export class RemitosService {
     dtoCompleto: ActualizarRemitoDto,
     usuarioId?: number,
   ): Promise<RemitoVistaModel> {
-    const { items, ...dto } = dtoCompleto;
-    const numero = normalizarNumeroRemito(numeroCrudo);
-    const actual = await this.repo.buscarPorNumero(numero);
-    if (!actual) throw new NotFoundException(`No existe el remito ${numero}`);
+    const { items, ...dtoCrudo } = dtoCompleto;
+    const numeroBuscado = normalizarNumeroRemito(numeroCrudo);
+    const actual = await this.repo.buscarPorNumero(numeroBuscado);
+    if (!actual) throw new NotFoundException(`No existe el remito ${numeroBuscado}`);
 
+    const dto = this.normalizarCamposTexto(dtoCrudo);
     this.validarFechas(dto);
+
+    if (dto.remitoProveedor) {
+      if (await this.repo.existeProveedor(dto.remitoProveedor, actual.id)) {
+        throw new ConflictException(
+          `El remito del proveedor '${dto.remitoProveedor}' ya está cargado en otro pedido.`,
+        );
+      }
+    }
+
     await this.validarResultadoFinal(actual, dto);
 
     const cambios = this.cambiosDe(actual, dto, items);
@@ -145,7 +201,7 @@ export class RemitosService {
     const actualizado = await this.conRefs(() =>
       this.repo.enTransaccion(async (tx) => {
         const resultado = await this.repo.actualizar(
-          numero,
+          actual.numero,
           fechasADate(dto) as Prisma.RemitoUncheckedUpdateInput,
           items,
           tx,
@@ -166,10 +222,49 @@ export class RemitosService {
     return respuesta;
   }
 
-  /** Remito + campos calculados (estado, demora, duración). */
+  /** Remito + campos calculados (estado, demora, duración, base de medición). */
   private async vista(remito: RemitoCompleto): Promise<RemitoVistaModel> {
     const { feriados, hoy } = await this.feriados.contextoTiempo();
-    return aVista(remito, feriados, hoy);
+    return aVista(remito, feriados, hoy, this.usarIntercompanySiFalta);
+  }
+
+  /** Normaliza y valida remitoProveedor (R1213) y teléfono; convierte "" a null. */
+  private normalizarCamposTexto<T extends { remitoProveedor?: string | null; telefono?: string | null }>(
+    dto: T,
+  ): T {
+    const salida = { ...dto };
+
+    if (salida.remitoProveedor !== undefined) {
+      const crudo = salida.remitoProveedor === null ? '' : String(salida.remitoProveedor).trim();
+      if (crudo === '') {
+        salida.remitoProveedor = null;
+      } else {
+        const expandido = expandirRemito(crudo, 'proveedor');
+        if (!this.regexProveedor.test(expandido)) {
+          throw new BadRequestException(
+            `El remito del proveedor '${expandido}' no tiene un formato válido. Debe ser R1213 seguido de 8 dígitos (ej. R121300000001).`,
+          );
+        }
+        salida.remitoProveedor = expandido;
+      }
+    }
+
+    if (salida.telefono !== undefined) {
+      const crudo = salida.telefono === null ? '' : String(salida.telefono).trim();
+      if (crudo === '') {
+        salida.telefono = null;
+      } else {
+        const limpio = normalizarTelefono(crudo);
+        if (!limpio) {
+          throw new BadRequestException(
+            `El teléfono "${crudo}" no es válido. Usá solo números (puede llevar +, espacios, guiones o paréntesis), entre 8 y 15 dígitos.`,
+          );
+        }
+        salida.telefono = limpio;
+      }
+    }
+
+    return salida;
   }
 
   /** Se valida el resultado FINAL (lo existente + lo que cambia). */
@@ -181,12 +276,24 @@ export class RemitosService {
       dto.farmaciaId !== undefined
         ? await this.nombreFarmacia(dto.farmaciaId)
         : (actual.farmacia?.nombre ?? null);
+
+    // Solo controla el R1213 cuando en esta edición se está cargando fechaPresentacion
+    // (permite seguir corrigiendo pedidos viejos ya presentados sin R1213).
+    const cargandoPresentacion =
+      dto.fechaPresentacion !== undefined && dto.fechaPresentacion !== null;
+
     this.validarNegocio(
       {
         ...(actual as object),
         ...dto,
         // `null` significa "vaciar el campo": no debe caer al valor anterior.
+        remitoProveedor:
+          dto.remitoProveedor !== undefined ? dto.remitoProveedor : actual.remitoProveedor,
         fechaRemito: dto.fechaRemito !== undefined ? dto.fechaRemito : this.aIso(actual.fechaRemito),
+        fechaRemitoProveedor:
+          dto.fechaRemitoProveedor !== undefined
+            ? dto.fechaRemitoProveedor
+            : this.aIso(actual.fechaRemitoProveedor),
         fechaPresentacion:
           dto.fechaPresentacion !== undefined
             ? dto.fechaPresentacion
@@ -194,6 +301,7 @@ export class RemitosService {
       },
       dto.estadoManual !== undefined ? dto.estadoManual : actual.estadoManual,
       farmacia,
+      cargandoPresentacion,
     );
   }
 
@@ -266,13 +374,22 @@ export class RemitosService {
     datos: DatosNegocio,
     estadoManual: string | null | undefined,
     farmacia: string | null,
+    controlarProveedorAlPresentar: boolean,
   ) {
     const estado = estadoEfectivo({ ...datos, farmacia }, estadoManual);
-    const errores = validarCoherencia({
-      estado,
-      fechaRemito: datos.fechaRemito ?? null,
-      fechaPresentacion: datos.fechaPresentacion ?? null,
-    });
+    const errores = validarCoherencia(
+      {
+        estado,
+        remitoProveedor: datos.remitoProveedor ?? null,
+        fechaRemito: datos.fechaRemito ?? null,
+        fechaRemitoProveedor: datos.fechaRemitoProveedor ?? null,
+        fechaPresentacion: datos.fechaPresentacion ?? null,
+      },
+      {
+        exigirRemitoProveedorParaPresentar: this.exigirProveedorParaPresentar,
+        controlarProveedorAlPresentar,
+      },
+    );
     if (errores.length) throw new BadRequestException(errores);
   }
 }

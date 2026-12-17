@@ -1,46 +1,76 @@
 <div class="cabecera">
   <h1>Consultas</h1>
-  <p>Listado filtrable con demoras y duración en días hábiles.</p>
+  <p>Listado filtrable con demoras y duración en días hábiles desde R1213 (o R1209 en pedidos anteriores).</p>
 </div>
 
 <div class="filtros">
   <label>Estado
-    <select [(ngModel)]="f.estado">
+    <select [(ngModel)]="f.estado" (change)="consultar()">
       <option value="">Todos</option>
       @for (e of estados; track e) { <option [value]="e">{{ e }}</option> }
     </select>
   </label>
   <label>Estado general
-    <select [(ngModel)]="f.estadoGeneral">
+    <select [(ngModel)]="f.estadoGeneral" (change)="consultar()">
       <option value="">Todos</option>
       @for (e of generales; track e) { <option [value]="e">{{ e }}</option> }
     </select>
   </label>
   <label>Situación
-    <select [(ngModel)]="f.situacion">
+    <select [(ngModel)]="f.situacion" (change)="consultar()">
       <option value="">Todas</option>
       <option value="SIN_PRESENTAR">Sin presentar</option>
       <option value="SIN_DURACION">Presentado sin duración medible</option>
     </select>
   </label>
   <label>Inconvenientes
-    <select [(ngModel)]="f.inconvenientes">
+    <select [(ngModel)]="f.inconvenientes" (change)="consultar()">
       <option value="">Todos</option>
       <option value="true">Con inconvenientes</option>
       <option value="false">Sin inconvenientes</option>
     </select>
   </label>
+  <label>Obra social
+    <select [(ngModel)]="f.obraSocialId" (change)="consultar()">
+      <option value="">Todas</option>
+      @for (o of obrasSociales(); track o.id) { <option [value]="o.id">{{ o.nombre }}</option> }
+    </select>
+  </label>
+  <label>Medido desde
+    <select [(ngModel)]="f.medidoDesde" (change)="consultar()">
+      <option value="">Todos</option>
+      <option value="R1213">Remito proveedor (R1213)</option>
+      <option value="R1209">Remito intercompany (R1209)</option>
+    </select>
+  </label>
+  <label>Farmacia
+    <input [(ngModel)]="f.farmacia" placeholder="Nombre de farmacia…" (keyup.enter)="consultar()" />
+  </label>
+  <label>Remito interno (R1209)
+    <input [(ngModel)]="f.remito" placeholder="Ej. 25 o R1209-10000025" (keyup.enter)="consultar()" />
+  </label>
+  <label>Remito proveedor (R1213)
+    <input [(ngModel)]="f.remitoProveedor" placeholder="Ej. 25 o R1213-00000025" (keyup.enter)="consultar()" />
+  </label>
+  <label>Número de serie
+    <input [(ngModel)]="f.numeroSerie" placeholder="N° de serie…" (keyup.enter)="consultar()" />
+  </label>
   <label>Orden
-    <select [(ngModel)]="f.orden">
+    <select [(ngModel)]="f.orden" (change)="consultar()">
       <option value="reciente">Más recientes</option>
       <option value="demora">Mayor demora</option>
       <option value="duracion">Mayor duración</option>
     </select>
   </label>
-  <label class="texto">Buscar
-    <input [(ngModel)]="f.texto" placeholder="Remito, afiliado, OC, serie, SKU…" (keyup.enter)="consultar()" />
+  <label class="texto">Buscar texto
+    <input [(ngModel)]="f.texto" placeholder="Remito, afiliado, OC, serie, SKU, farmacia u obs…" (keyup.enter)="consultar()" />
   </label>
+</div>
+
+<div class="acciones filtros-acciones">
   <button class="btn" (click)="consultar()">Consultar</button>
+  <button class="btn suave" (click)="limpiar()">Limpiar filtros</button>
+  <button class="btn suave" [disabled]="!res()?.items?.length" (click)="descargarCsv()">Descargar CSV</button>
 </div>
 
 @if (error()) { <p class="mensaje error">{{ error() }}</p> }
@@ -50,26 +80,95 @@
     <div class="kpi"><span>Remitos</span><b>{{ r.total }}</b></div>
     <div class="kpi"><span>Duración promedio (hábiles)</span><b>{{ r.kpis.promedio ?? '—' }}</b></div>
     <div class="kpi"><span>Duración máxima (hábiles)</span><b>{{ r.kpis.maximo ?? '—' }}</b></div>
-    <div class="kpi"><span>Medidos</span><b>{{ r.kpis.cantidad }}</b></div>
+    <div class="kpi"><span>Presentados medidos</span><b>{{ r.kpis.cantidad }}</b></div>
+  </div>
+
+  <div class="tops">
+    <div class="top-card">
+      <div class="top-head">
+        <h3>Mayor demora en el cierre</h3>
+        <span>Top 3 · promedio del remito a la presentación (días hábiles)</span>
+      </div>
+      @if (r.kpis.topFarmacias.length) {
+        <ul class="top-lista">
+          @for (t of r.kpis.topFarmacias; track t.farmacia) {
+            <li>
+              <span class="rank">{{ $index + 1 }}</span>
+              <div>
+                <b>{{ t.farmacia }}</b>
+                <small>{{ t.promedio }} días · {{ t.cantidad }} {{ t.cantidad === 1 ? 'remito' : 'remitos' }}</small>
+              </div>
+            </li>
+          }
+        </ul>
+        @if (r.kpis.minRemitosTop > 1) {
+          <p class="top-nota">Solo farmacias con al menos {{ r.kpis.minRemitosTop }} remitos medidos</p>
+        }
+      } @else {
+        <p class="top-nota">
+          {{ r.kpis.minRemitosTop > 1 ? 'Ninguna farmacia llega a ' + r.kpis.minRemitosTop + ' remitos medidos con estos filtros' : 'Sin datos para mostrar' }}
+        </p>
+      }
+    </div>
+
+    <div class="top-card top-card--warn">
+      <div class="top-head">
+        <h3>Más inconvenientes</h3>
+        <span>Top 3 · remitos con «Tiene inconvenientes» = Sí</span>
+      </div>
+      @if (r.kpis.topInconvenientes.length) {
+        <ul class="top-lista">
+          @for (t of r.kpis.topInconvenientes; track t.farmacia) {
+            <li>
+              <span class="rank">{{ $index + 1 }}</span>
+              <div>
+                <b>{{ t.farmacia }}</b>
+                <small>{{ t.inconvenientes }} de {{ t.total }} {{ t.total === 1 ? 'remito' : 'remitos' }} ({{ t.porcentaje }}%)</small>
+              </div>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="top-nota">Sin remitos con inconvenientes</p>
+      }
+    </div>
   </div>
 
   <div class="tabla-wrap">
     <table>
       <thead>
-        <tr><th>Remito</th><th>Afiliado</th><th>Farmacia</th><th>Fecha remito</th><th>Estado general</th><th>Estado</th>
-          <th class="num">Demora (d)</th><th class="num">Duración (háb.)</th><th>Observaciones</th><th>Inconv.</th></tr>
+        <tr>
+          <th>Remito interno</th>
+          <th>Remito proveedor</th>
+          <th>Afiliado</th>
+          <th>Obra social</th>
+          <th>Farmacia</th>
+          <th>Fecha remito</th>
+          <th>Fecha R1213</th>
+          <th>Estado general</th>
+          <th>Estado</th>
+          <th class="num">Demora (háb.)</th>
+          <th class="num">Duración (háb.)</th>
+          <th>Medido desde</th>
+          <th>Observaciones</th>
+          <th>Inconv.</th>
+        </tr>
       </thead>
       <tbody>
         @for (i of r.items; track i.id) {
           <tr>
             <td>{{ i.numero }}</td>
+            <td>{{ i.remitoProveedor ?? '—' }}</td>
             <td>{{ i.afiliado?.nombre ?? '—' }}</td>
+            <td>{{ i.afiliado?.obraSocial ?? '—' }}</td>
             <td>{{ i.farmacia?.nombre ?? '—' }}</td>
             <td>{{ i.fechaRemito ?? '—' }}</td>
+            <td>{{ i.fechaRemitoProveedor ?? '—' }}</td>
             <td><span class="badge" [attr.data-tono]="i.estadoGeneral | tono">{{ i.estadoGeneral ?? '—' }}</span></td>
             <td>{{ i.estado ?? '—' }}</td>
-            <td class="num" [class.alerta]="(i.demoraDias ?? 0) >= 15" [class.atencion]="(i.demoraDias ?? 0) >= 7 && (i.demoraDias ?? 0) < 15">{{ i.demoraDias ?? '—' }}</td>
+            <td class="num" [class.alerta]="(i.demoraDias ?? 0) >= 10" [class.atencion]="(i.demoraDias ?? 0) >= 5 && (i.demoraDias ?? 0) < 10">{{ i.demoraDias ?? '—' }}</td>
             <td class="num" [class.alerta]="(i.duracionHabiles ?? 0) >= 10" [class.atencion]="(i.duracionHabiles ?? 0) >= 5 && (i.duracionHabiles ?? 0) < 10">{{ i.duracionHabiles ?? '—' }}</td>
+            <td>{{ i.medidoDesde || '—' }}</td>
             <td>{{ i.obsRed ?? '' }}</td>
             <td>{{ i.inconvenientes ? 'Sí' : 'No' }}</td>
           </tr>

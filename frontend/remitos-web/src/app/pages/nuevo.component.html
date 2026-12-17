@@ -1,16 +1,16 @@
 <div class="cabecera">
   <h1>Cargar remito nuevo</h1>
-  <p>Completá los datos del pedido. Solo el número es obligatorio.</p>
+  <p>Completá los datos del pedido. Solo el remito intercompany (R1209) es obligatorio.</p>
 </div>
 
 <div class="ficha">
   <section class="panel">
-    <h3>Número de remito</h3>
+    <h3>Número de remito interno (R1209)</h3>
     <label>Dígitos finales o número completo
-      <input [(ngModel)]="numero" placeholder="Ej: 365 o R120900000365" />
+      <input [(ngModel)]="numero" placeholder="Ej: 25 o R1209-10000025" />
     </label>
     @if (numero && formatoOk()) { <p class="mensaje ok">Se cargará como {{ completo() }}</p> }
-    @if (numero && !formatoOk()) { <p class="mensaje aviso">Formato inválido: R1209 + 8 dígitos.</p> }
+    @if (numero && !formatoOk()) { <p class="mensaje aviso">Formato inválido: R1209 + 1 + 7 dígitos (ej. R120910000025).</p> }
   </section>
 
   <section class="panel">
@@ -47,11 +47,16 @@
   </section>
 
   <section class="panel">
-    <h3>Seguimiento</h3>
+    <h3>Datos del pedido</h3>
     <div class="campos">
       @for (c of campos; track c.clave) {
         <label>{{ c.etiqueta }}
-          <input [type]="c.tipo" [(ngModel)]="datos[c.clave]" />
+          <input
+            [type]="c.tipo"
+            [(ngModel)]="datos[c.clave]"
+            [placeholder]="c.placeholder ?? ''"
+            (blur)="expandirCampo(c.clave)"
+          />
         </label>
       }
     </div>
@@ -78,7 +83,7 @@
   </section>
 
   <div class="acciones">
-    <button class="btn" [disabled]="!formatoOk() || guardando()" (click)="guardar()">Guardar remito</button>
+    <button class="btn exito" [disabled]="!formatoOk() || guardando()" (click)="guardar()">Guardar remito</button>
   </div>
   @if (ok()) { <p class="mensaje ok">{{ ok() }}</p> }
   @if (error()) { <p class="mensaje error">{{ error() }}</p> }

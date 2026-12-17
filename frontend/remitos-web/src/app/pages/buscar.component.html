@@ -1,20 +1,22 @@
 <div class="cabecera">
   <h1>Buscar / actualizar remito</h1>
-  <p>Escribí el número completo o solo los últimos dígitos.</p>
+  <p>Escribí el número completo (R1209 o R1213) o los últimos dígitos (ej. 25, R1213-25).</p>
 </div>
 
 <div class="busqueda">
-  <input [(ngModel)]="numero" placeholder="Ej: 365 o R120900000365" (keyup.enter)="buscar()" autofocus />
+  <input [(ngModel)]="numero" placeholder="Ej: 25, R1213-25 o R120910000025" (keyup.enter)="buscar()" autofocus />
   <button class="btn" (click)="buscar()">Buscar</button>
 </div>
 
 @if (opciones().length) {
   <div class="opciones">
-    <p>Hay {{ opciones().length }} remitos que terminan en «{{ numero }}». Elegí uno:</p>
+    <p>Hay {{ opciones().length }} remitos que coinciden con «{{ numero }}». Elegí uno:</p>
     @for (o of opciones(); track o.id) {
       <div class="opcion">
-        <button class="btn suave" (click)="elegir(o)">{{ o.numero }}</button>
-        <span class="quien">{{ o.afiliado?.nombre ?? 'sin afiliado' }}</span>
+        <button class="btn suave" (click)="elegir(o)">
+          {{ o.remitoProveedor ? ('R1213: ' + o.remitoProveedor + ' · ') : '' }}{{ o.numero }}
+        </button>
+        <span class="quien">{{ o.farmacia?.nombre ?? 'Sin farmacia' }} · {{ o.afiliado?.nombre ?? 'sin afiliado' }}</span>
         <span class="badge" [attr.data-tono]="o.estadoGeneral | tono">{{ o.estado ?? 'Sin estado' }}</span>
       </div>
     }
@@ -44,12 +46,17 @@
     <section class="panel">
       <h3>Datos del remito</h3>
       <dl class="datos">
+        <div><dt>Remito proveedor (R1213)</dt><dd>{{ r.remitoProveedor ?? 'Sin cargar' }}</dd></div>
+        <div><dt>Fecha remito proveedor</dt><dd>{{ r.fechaRemitoProveedor ?? '—' }}</dd></div>
         <div><dt>Punto de dispensa</dt><dd>{{ r.farmacia?.nombre ?? '—' }}</dd></div>
         <div><dt>Ubicación</dt><dd>{{ r.localidad }}, {{ r.provincia }}</dd></div>
         <div><dt>Afiliado</dt><dd>{{ r.afiliado?.nombre ?? '—' }}</dd></div>
         <div><dt>Obra social</dt><dd>{{ r.afiliado?.obraSocial ?? '—' }}</dd></div>
-        @if (r.presentado) { <div><dt>Presentado el</dt><dd>{{ r.fechaPresentacion }}</dd></div> }
-        @if (r.demoraDias !== null) { <div><dt>Demora</dt><dd>{{ r.demoraDias }} días</dd></div> }
+        <div><dt>Teléfono</dt><dd>{{ r.telefono ?? '—' }}</dd></div>
+        <div><dt>Conformidad</dt><dd>{{ r.tipoConformidad ?? '—' }}</dd></div>
+        @if (r.medidoDesde) { <div><dt>Medido desde</dt><dd>{{ r.medidoDesde }}</dd></div> }
+        @if (r.presentado) { <div><dt>Presentado el</dt><dd>{{ r.fechaPresentacion ?? 'Sin fecha' }}</dd></div> }
+        @if (r.demoraDias !== null) { <div><dt>Demora</dt><dd>{{ r.demoraDias }} días hábiles</dd></div> }
         @if (r.duracionHabiles !== null) { <div><dt>Duración total</dt><dd>{{ r.duracionHabiles }} días hábiles</dd></div> }
       </dl>
       @if (r.items.length) {
@@ -70,14 +77,35 @@
       <h3>Seguimiento</h3>
       <div class="campos">
         @for (c of campos; track c.clave) {
-          <label>{{ c.etiqueta }}
-            <input [type]="c.tipo" [(ngModel)]="form[c.clave]" [disabled]="!auth.esAdmin()" [class.filled]="original[c.clave] !== '' && original[c.clave] !== null && original[c.clave] !== undefined" />
-          </label>
+          @if (c.tipo === 'select') {
+            <label>{{ c.etiqueta }}
+              <select [(ngModel)]="form[c.clave]" [disabled]="!auth.esAdmin()">
+                <option value="">— (Automático)</option>
+                @for (op of c.opciones ?? []; track op) { <option [value]="op">{{ op }}</option> }
+              </select>
+            </label>
+          } @else if (c.tipo === 'checkbox') {
+            <label class="check-campo">
+              <input type="checkbox" [(ngModel)]="form[c.clave]" [disabled]="!auth.esAdmin()" />
+              <span>{{ c.etiqueta }}</span>
+            </label>
+          } @else {
+            <label>{{ c.etiqueta }}
+              <input
+                [type]="c.tipo"
+                [(ngModel)]="form[c.clave]"
+                [placeholder]="c.placeholder ?? ''"
+                [disabled]="!auth.esAdmin()"
+                [class.filled]="original[c.clave] !== '' && original[c.clave] !== null && original[c.clave] !== undefined"
+                (blur)="expandirCampo(c.clave)"
+              />
+            </label>
+          }
         }
       </div>
       <div class="acciones">
         @if (auth.esAdmin()) {
-          <button class="btn" (click)="guardar(r)">Guardar cambios</button>
+          <button class="btn exito" (click)="guardar(r)">Guardar cambios</button>
         } @else {
           <p class="nota">Tu usuario es de solo lectura: no puede modificar remitos.</p>
         }

@@ -1,20 +1,39 @@
-<div class="cabecera">
-  <h1>Gestión de remitos</h1>
-  <p>Seguimiento de pedidos, entregas y presentaciones.</p>
-</div>
-<div class="accesos">
-  <a class="acceso" routerLink="/buscar">
-    <h3>Buscar / actualizar</h3>
-    <p>Encontrá un remito y actualizá su seguimiento</p>
-  </a>
-  @if (auth.esAdmin()) {
-    <a class="acceso" routerLink="/nuevo">
-      <h3>Cargar remito</h3>
-      <p>Alta de un pedido nuevo</p>
+<div class="home">
+  <div class="cabecera">
+    <h1>Gestión de remitos</h1>
+    <p>Seguimiento de pedidos, entregas y presentaciones.</p>
+  </div>
+
+  <div class="accesos">
+    <a class="acceso" routerLink="/buscar">
+      <div>
+        <h3>Buscar / actualizar</h3>
+        <p>Encontrá un remito (R1209 o R1213) y actualizá su seguimiento</p>
+      </div>
+      <span class="flecha" aria-hidden="true">›</span>
     </a>
-  }
-  <a class="acceso" routerLink="/consultas">
-    <h3>Consultas</h3>
-    <p>Listados, demoras y duración promedio</p>
-  </a>
+    @if (auth.esAdmin()) {
+      <a class="acceso" routerLink="/nuevo">
+        <div>
+          <h3>Cargar remito</h3>
+          <p>Alta de un pedido nuevo</p>
+        </div>
+        <span class="flecha" aria-hidden="true">›</span>
+      </a>
+    }
+    <a class="acceso" routerLink="/consultas">
+      <div>
+        <h3>Consultas</h3>
+        <p>Listados, demoras, rankings y exportación CSV</p>
+      </div>
+      <span class="flecha" aria-hidden="true">›</span>
+    </a>
+  </div>
+
+  <p class="atajos-titulo">Accesos rápidos</p>
+  <div class="atajos">
+    <a class="atajo" routerLink="/consultas" [queryParams]="{ estado: 'EN FARMACIA' }">En farmacia</a>
+    <a class="atajo" routerLink="/consultas" [queryParams]="{ estado: 'CONFORMADO POR AFILIADO EN VIAJE' }">En viaje</a>
+    <a class="atajo" routerLink="/consultas" [queryParams]="{ estado: 'ENTREGADO AL PACIENTE' }">Entregado al paciente</a>
+  </div>
 </div>

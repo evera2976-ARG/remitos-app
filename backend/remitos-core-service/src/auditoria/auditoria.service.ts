@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { normalizarNumeroRemito } from '../domain';
 import { PrismaService } from '../prisma/prisma.service';
 
 export type AccionAuditoria = 'CREAR' | 'ACTUALIZAR';
@@ -22,8 +23,11 @@ export class AuditoriaService {
   }
 
   historialDeRemito(numero: string) {
+    const n = normalizarNumeroRemito(numero);
     return this.prisma.auditoria.findMany({
-      where: { remito: { numero } },
+      where: {
+        OR: [{ remito: { numero: n } }, { remito: { remitoProveedor: n } }],
+      },
       include: { usuario: { select: { nombre: true } } },
       orderBy: { fecha: 'desc' },
     });

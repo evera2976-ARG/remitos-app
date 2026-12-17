@@ -23,6 +23,9 @@ describe('API de remitos (e2e)', () => {
 
   const payload = (numero: string) => ({
     numero,
+    remitoProveedor: numero === N1 ? 'R121399000001' : undefined,
+    fechaRemitoProveedor: numero === N1 ? '2026-03-03' : undefined,
+    telefono: '+54 9 3584 123456',
     farmaciaId,
     afiliadoId,
     fechaRemito: '2026-03-02',
@@ -93,7 +96,7 @@ describe('API de remitos (e2e)', () => {
 
   describe('Roles', () => {
     it('LECTURA puede consultar un remito de demo', async () => {
-      await api().get(`${API}/remitos/R120900000001`).set(conToken(lectura)).expect(200);
+      await api().get(`${API}/remitos/R120910000001`).set(conToken(lectura)).expect(200);
     });
 
     it('LECTURA no puede crear remitos (403)', async () => {
@@ -102,7 +105,7 @@ describe('API de remitos (e2e)', () => {
 
     it('LECTURA no puede modificar remitos (403)', async () => {
       await api()
-        .patch(`${API}/remitos/R120900000001`)
+        .patch(`${API}/remitos/R120910000001`)
         .set(conToken(lectura))
         .send({ oc: 'X' })
         .expect(403);
@@ -152,9 +155,11 @@ describe('API de remitos (e2e)', () => {
   });
 
   describe('Búsqueda', () => {
-    it('encuentra un remito por su número completo', async () => {
+    it('encuentra un remito por su número completo (R1209 o R1213)', async () => {
       const res = await api().get(`${API}/remitos/${N1}`).set(conToken(admin)).expect(200);
       expect(res.body.numero).toBe(N1);
+      const resProv = await api().get(`${API}/remitos/R1213-99000001`).set(conToken(admin)).expect(200);
+      expect(resProv.body.numero).toBe(N1);
     });
 
     it('un remito inexistente responde 404', async () => {
@@ -162,7 +167,7 @@ describe('API de remitos (e2e)', () => {
     });
 
     it('encuentra un remito por sus últimos dígitos', async () => {
-      const res = await api().get(`${API}/remitos?q=000001`).set(conToken(admin)).expect(200);
+      const res = await api().get(`${API}/remitos?q=900001`).set(conToken(admin)).expect(200);
       expect(res.body.map((r: { numero: string }) => r.numero)).toContain(N1);
     });
   });

@@ -34,14 +34,17 @@ export interface ItemRemito {
 export interface Remito {
   id: number;
   numero: string;
+  remitoProveedor: string | null;
   estado: string | null;
   estadoGeneral: string | null;
   tipoConformidad: string | null;
   presentado: boolean;
+  medidoDesde: 'R1213' | 'R1209' | '';
   farmacia: { id: number; nombre: string } | null;
   localidad: string;
   provincia: string;
   fechaRemito: string | null;
+  fechaRemitoProveedor: string | null;
   fechaRecupero: string | null;
   fechaPv: string | null;
   fechaConfFarmacia: string | null;
@@ -49,11 +52,13 @@ export interface Remito {
   fechaPresentacion: string | null;
   afiliado: { id: number; nombre: string; obraSocial: string } | null;
   items: ItemRemito[];
+  telefono: string | null;
   oc: string | null;
   recepcionFarmacia: string | null;
   retiroAfiliado: string | null;
   obsRed: string | null;
   observacionesPresentar: string | null;
+  estadoManual: string | null;
   inconvenientes: boolean;
   detalleInconvenientes: string | null;
   demoraDias: number | null;
@@ -72,10 +77,27 @@ export interface EventoAuditoria {
   } | null;
 }
 
+export interface TopFarmaciaDuracion {
+  farmacia: string;
+  promedio: number;
+  maximo: number;
+  cantidad: number;
+}
+
+export interface TopFarmaciaInconvenientes {
+  farmacia: string;
+  inconvenientes: number;
+  total: number;
+  porcentaje: number;
+}
+
 export interface Kpis {
   cantidad: number;
   promedio: number | null;
   maximo: number | null;
+  minRemitosTop: number;
+  topFarmacias: TopFarmaciaDuracion[];
+  topInconvenientes: TopFarmaciaInconvenientes[];
 }
 
 export interface ConsultaRespuesta {
@@ -87,5 +109,8 @@ export interface ConsultaRespuesta {
 export interface CampoForm {
   clave: string;
   etiqueta: string;
-  tipo: 'text' | 'date' | 'number';
+  tipo: 'text' | 'date' | 'number' | 'checkbox' | 'select';
+  soloActualizar?: boolean;
+  opciones?: string[];
+  placeholder?: string;
 }

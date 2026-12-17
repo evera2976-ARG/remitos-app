@@ -3,7 +3,11 @@ import { FormsModule } from '@angular/forms';
 import { ApiService, mensajeDeError } from '../core/api.service';
 import { CAMPOS } from '../core/constantes';
 import { Afiliado, Farmacia, ItemRemito, Medicamento, ObraSocial } from '../core/models';
-import { completarRemito, REGEX_REMITO } from '../core/remito.utils';
+import {
+  completarRemito,
+  REGEX_REMITO,
+  REGEX_REMITO_PROVEEDOR,
+} from '../core/remito.utils';
 
 @Component({
   selector: 'app-nuevo',
@@ -14,7 +18,7 @@ import { completarRemito, REGEX_REMITO } from '../core/remito.utils';
 })
 export class NuevoComponent implements OnInit {
   private readonly api = inject(ApiService);
-  campos = CAMPOS;
+  campos = CAMPOS.filter((c) => !c.soloActualizar);
   numero = '';
   farmaciaId: number | null = null;
   afiliadoId: number | null = null;
@@ -40,11 +44,23 @@ export class NuevoComponent implements OnInit {
   }
 
   completo() {
-    return completarRemito(this.numero);
+    return completarRemito(this.numero, 'intercompany');
   }
 
   formatoOk() {
     return REGEX_REMITO.test(this.completo());
+  }
+
+  expandirCampo(clave: string) {
+    if (clave === 'remitoProveedor' && this.datos[clave]) {
+      this.datos[clave] = completarRemito(String(this.datos[clave]), 'proveedor');
+    }
+  }
+
+  proveedorValido(): boolean {
+    const v = this.datos['remitoProveedor'];
+    if (!v || !String(v).trim()) return true;
+    return REGEX_REMITO_PROVEEDOR.test(completarRemito(String(v), 'proveedor'));
   }
 
   agregar() {
@@ -68,13 +84,25 @@ export class NuevoComponent implements OnInit {
   }
 
   guardar() {
+    if (!this.proveedorValido()) {
+      this.error.set(
+        'El remito del proveedor debe ser R1213 seguido de 8 dígitos (ej. R1213-00000001) o sus últimos dígitos.',
+      );
+      return;
+    }
+
     this.guardando.set(true);
     this.ok.set('');
     this.error.set('');
     const cuerpo: Record<string, unknown> = { numero: this.completo() };
-    for (const c of CAMPOS) {
-      const v = this.datos[c.clave];
-      if (v !== undefined && v !== '' && v !== null) cuerpo[c.clave] = c.tipo === 'number' ? Number(v) : v;
+    for (const c of this.campos) {
+      let v = this.datos[c.clave];
+      if (c.clave === 'remitoProveedor' && v) {
+        v = completarRemito(String(v), 'proveedor');
+      }
+      if (v !== undefined && v !== '' && v !== null) {
+        cuerpo[c.clave] = c.tipo === 'number' ? Number(v) : v;
+      }
     }
     if (this.farmaciaId) cuerpo['farmaciaId'] = this.farmaciaId;
     if (this.afiliadoId) cuerpo['afiliadoId'] = this.afiliadoId;

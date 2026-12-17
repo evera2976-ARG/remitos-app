@@ -1,4 +1,11 @@
-import { CambioCampo, EstadoGeneral, EstadoRemito, IsoDate, TipoConformidad } from '../../domain';
+import {
+  BaseMedicion,
+  CambioCampo,
+  EstadoGeneral,
+  EstadoRemito,
+  IsoDate,
+  TipoConformidad,
+} from '../../domain';
 
 /**
  * CONTRATO CON EL FRONT: lo que la API devuelve para un remito.
@@ -56,6 +63,7 @@ export class RemitoItemModel {
 export class RemitoVistaModel {
   public id: number;
   public numero: string;
+  public remitoProveedor: string | null;
   // Campos calculados (no se guardan en la base)
   public estado: EstadoRemito | null;
   public estadoGeneral: EstadoGeneral | null;
@@ -63,6 +71,7 @@ export class RemitoVistaModel {
   public presentado: boolean;
   public demoraDias: number | null;
   public duracionHabiles: number | null;
+  public medidoDesde: BaseMedicion;
   // Relaciones
   public farmacia: FarmaciaRefModel | null;
   public localidad: string;
@@ -71,12 +80,14 @@ export class RemitoVistaModel {
   public items: RemitoItemModel[];
   // Fechas (ISO yyyy-mm-dd)
   public fechaRemito: IsoDate | null;
+  public fechaRemitoProveedor: IsoDate | null;
   public fechaRecupero: IsoDate | null;
   public fechaPv: IsoDate | null;
   public fechaConfFarmacia: IsoDate | null;
   public fechaConfPaciente: IsoDate | null;
   public fechaPresentacion: IsoDate | null;
   // Seguimiento
+  public telefono: string | null;
   public oc: string | null;
   public recepcionFarmacia: IsoDate | null;
   public retiroAfiliado: IsoDate | null;
@@ -91,23 +102,27 @@ export class RemitoVistaModel {
   constructor(data: {
     id: number;
     numero: string;
+    remitoProveedor: string | null;
     estado: EstadoRemito | null;
     estadoGeneral: EstadoGeneral | null;
     tipoConformidad: TipoConformidad | null;
     presentado: boolean;
     demoraDias: number | null;
     duracionHabiles: number | null;
+    medidoDesde: BaseMedicion;
     farmacia: FarmaciaRefModel | null;
     localidad: string;
     provincia: string;
     afiliado: AfiliadoRefModel | null;
     items: RemitoItemModel[];
     fechaRemito: IsoDate | null;
+    fechaRemitoProveedor: IsoDate | null;
     fechaRecupero: IsoDate | null;
     fechaPv: IsoDate | null;
     fechaConfFarmacia: IsoDate | null;
     fechaConfPaciente: IsoDate | null;
     fechaPresentacion: IsoDate | null;
+    telefono: string | null;
     oc: string | null;
     recepcionFarmacia: IsoDate | null;
     retiroAfiliado: IsoDate | null;
@@ -119,23 +134,27 @@ export class RemitoVistaModel {
   }) {
     this.id = data.id;
     this.numero = data.numero;
+    this.remitoProveedor = data.remitoProveedor;
     this.estado = data.estado;
     this.estadoGeneral = data.estadoGeneral;
     this.tipoConformidad = data.tipoConformidad;
     this.presentado = data.presentado;
     this.demoraDias = data.demoraDias;
     this.duracionHabiles = data.duracionHabiles;
+    this.medidoDesde = data.medidoDesde;
     this.farmacia = data.farmacia;
     this.localidad = data.localidad;
     this.provincia = data.provincia;
     this.afiliado = data.afiliado;
     this.items = data.items;
     this.fechaRemito = data.fechaRemito;
+    this.fechaRemitoProveedor = data.fechaRemitoProveedor;
     this.fechaRecupero = data.fechaRecupero;
     this.fechaPv = data.fechaPv;
     this.fechaConfFarmacia = data.fechaConfFarmacia;
     this.fechaConfPaciente = data.fechaConfPaciente;
     this.fechaPresentacion = data.fechaPresentacion;
+    this.telefono = data.telefono;
     this.oc = data.oc;
     this.recepcionFarmacia = data.recepcionFarmacia;
     this.retiroAfiliado = data.retiroAfiliado;

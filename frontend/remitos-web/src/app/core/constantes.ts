@@ -1,17 +1,50 @@
 import { CampoForm } from './models';
 
-/** Campos editables del formulario (mismo orden que la planilla). */
+export const ESTADOS_MANUALES = [
+  'MAL PRESENTADO',
+  'DOC EN SB CON PROBLEMAS DE RECETA - EN RESOLUCION',
+  'DOC EN SB CON PROBLEMAS DE RECETA - ESTANCADO',
+  'ANULADO / DEVOLUCIÓN',
+  'DOCUMENTACIÓN EN VIAJE',
+  'CONFORMADO POR PACIENTE EN VIAJE',
+  'DOCUMENTACIÓN DEMORADA',
+  'DOCUMENTACIÓN EXTRAVIADA',
+];
+
+/** Campos editables del formulario (alineados con SCHEMA de Apps Script). */
 export const CAMPOS: CampoForm[] = [
-  { clave: 'fechaRemito', etiqueta: 'Fecha remito', tipo: 'date' },
-  { clave: 'fechaRecupero', etiqueta: 'Fecha recupero / orden', tipo: 'date' },
+  { clave: 'fechaRemito', etiqueta: 'Fecha remito interno (R1209)', tipo: 'date' },
+  {
+    clave: 'remitoProveedor',
+    etiqueta: 'Remito proveedor (R1213)',
+    tipo: 'text',
+    placeholder: 'Ej: 25 o R1213-00000025',
+  },
+  { clave: 'fechaRemitoProveedor', etiqueta: 'Fecha remito proveedor (R1213)', tipo: 'date' },
+  {
+    clave: 'telefono',
+    etiqueta: 'Teléfono',
+    tipo: 'text',
+    placeholder: 'Ej: +54 9 3584 123456',
+  },
+  { clave: 'fechaRecupero', etiqueta: 'Fecha recupero / orden', tipo: 'date', soloActualizar: true },
   { clave: 'obsRed', etiqueta: 'Obs. red', tipo: 'text' },
   { clave: 'oc', etiqueta: 'OC', tipo: 'text' },
   { clave: 'fechaPv', etiqueta: 'Fecha PV', tipo: 'date' },
-  { clave: 'recepcionFarmacia', etiqueta: 'Recepción farmacia', tipo: 'date' },
-  { clave: 'fechaConfFarmacia', etiqueta: 'Fecha conf. farmacia', tipo: 'date' },
-  { clave: 'retiroAfiliado', etiqueta: 'Retiro afiliado', tipo: 'date' },
-  { clave: 'fechaConfPaciente', etiqueta: 'Fecha conf. paciente', tipo: 'date' },
-  { clave: 'fechaPresentacion', etiqueta: 'Fecha presentación', tipo: 'date' },
+  { clave: 'recepcionFarmacia', etiqueta: 'Recepción farmacia', tipo: 'date', soloActualizar: true },
+  { clave: 'fechaConfFarmacia', etiqueta: 'Fecha conf. farmacia', tipo: 'date', soloActualizar: true },
+  { clave: 'retiroAfiliado', etiqueta: 'Retiro afiliado', tipo: 'date', soloActualizar: true },
+  { clave: 'fechaConfPaciente', etiqueta: 'Fecha conf. paciente', tipo: 'date', soloActualizar: true },
+  { clave: 'fechaPresentacion', etiqueta: 'Fecha presentación', tipo: 'date', soloActualizar: true },
+  { clave: 'inconvenientes', etiqueta: 'Tiene inconvenientes', tipo: 'checkbox', soloActualizar: true },
+  { clave: 'detalleInconvenientes', etiqueta: 'Detalle inconvenientes', tipo: 'text', soloActualizar: true },
+  {
+    clave: 'estadoManual',
+    etiqueta: 'Estado manual',
+    tipo: 'select',
+    opciones: ESTADOS_MANUALES,
+    soloActualizar: true,
+  },
 ];
 
 /**
@@ -28,14 +61,7 @@ export const ESTADOS = [
   'PRESENTADO',
   'DOCUMENTACION CON PROBLEMAS',
   'PEDIDO ANULADO',
-  'MAL PRESENTADO',
-  'DOC EN SB CON PROBLEMAS DE RECETA - EN RESOLUCION',
-  'DOC EN SB CON PROBLEMAS DE RECETA - ESTANCADO',
-  'ANULADO / DEVOLUCIÓN',
-  'DOCUMENTACIÓN EN VIAJE',
-  'CONFORMADO POR PACIENTE EN VIAJE',
-  'DOCUMENTACIÓN DEMORADA',
-  'DOCUMENTACIÓN EXTRAVIADA',
+  ...ESTADOS_MANUALES,
 ];
 
 export const ESTADOS_GENERALES = [

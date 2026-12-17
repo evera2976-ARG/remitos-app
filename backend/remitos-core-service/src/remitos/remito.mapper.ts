@@ -7,6 +7,7 @@ import {
   estadoEfectivo,
   IsoDate,
   isoADate,
+  resolverBaseMedicion,
   tipoConformidad,
 } from '../domain';
 import {
@@ -27,6 +28,7 @@ export type RemitoCompleto = Prisma.RemitoGetPayload<{ include: typeof INCLUDE_R
 
 export const CAMPOS_FECHA = [
   'fechaRemito',
+  'fechaRemitoProveedor',
   'fechaRecupero',
   'fechaPv',
   'fechaConfFarmacia',
@@ -50,17 +52,28 @@ export function fechasADate(dto: object) {
 const iso = (d: Date | null): IsoDate | null => (d ? dateAIso(d) : null);
 
 /** Representación que devuelve la API: datos + campos derivados. */
-export function aVista(r: RemitoCompleto, feriados: ReadonlySet<IsoDate>, hoy: IsoDate): RemitoVistaModel {
+export function aVista(
+  r: RemitoCompleto,
+  feriados: ReadonlySet<IsoDate>,
+  hoy: IsoDate,
+  usarIntercompanySiFalta = true,
+): RemitoVistaModel {
   const fechaRemito = iso(r.fechaRemito);
+  const fechaRemitoProveedor = iso(r.fechaRemitoProveedor);
   const fechaPresentacion = iso(r.fechaPresentacion);
   const nombreFarmacia = r.farmacia?.nombre ?? null;
 
   const estado = estadoEfectivo({ ...r, farmacia: nombreFarmacia }, r.estadoManual);
   const general = derivarEstadoGeneral(estado);
+  const medidoDesde = resolverBaseMedicion(
+    { fechaRemito, fechaRemitoProveedor },
+    usarIntercompanySiFalta,
+  );
 
   return new RemitoVistaModel({
     id: r.id,
     numero: r.numero,
+    remitoProveedor: r.remitoProveedor,
     estado,
     estadoGeneral: general,
     tipoConformidad: tipoConformidad(nombreFarmacia),
@@ -88,11 +101,13 @@ export function aVista(r: RemitoCompleto, feriados: ReadonlySet<IsoDate>, hoy: I
         }),
     ),
     fechaRemito,
+    fechaRemitoProveedor,
     fechaRecupero: iso(r.fechaRecupero),
     fechaPv: iso(r.fechaPv),
     fechaConfFarmacia: iso(r.fechaConfFarmacia),
     fechaConfPaciente: iso(r.fechaConfPaciente),
     fechaPresentacion,
+    telefono: r.telefono,
     oc: r.oc,
     recepcionFarmacia: iso(r.recepcionFarmacia),
     retiroAfiliado: iso(r.retiroAfiliado),
@@ -101,8 +116,18 @@ export function aVista(r: RemitoCompleto, feriados: ReadonlySet<IsoDate>, hoy: I
     estadoManual: r.estadoManual,
     inconvenientes: r.inconvenientes,
     detalleInconvenientes: r.detalleInconvenientes,
-    demoraDias: calcularDemoraDias({ estado, fechaRemito }, hoy),
-    duracionHabiles: calcularDuracionHabiles({ estado, fechaRemito, fechaPresentacion }, feriados),
+    medidoDesde,
+    demoraDias: calcularDemoraDias(
+      { estado, fechaRemito, fechaRemitoProveedor },
+      hoy,
+      feriados,
+      usarIntercompanySiFalta,
+    ),
+    duracionHabiles: calcularDuracionHabiles(
+      { estado, fechaRemito, fechaRemitoProveedor, fechaPresentacion },
+      feriados,
+      usarIntercompanySiFalta,
+    ),
   });
 }
 
