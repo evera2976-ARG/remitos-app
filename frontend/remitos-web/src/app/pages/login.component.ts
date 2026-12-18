@@ -21,10 +21,17 @@ export class LoginComponent {
   cargando = signal(false);
   error = signal('');
 
-  entrar() {
+  entrar(emailDom = '', passDom = '') {
+    const email = (this.email || emailDom).trim();
+    const password = this.password || passDom;
+    if (!email || !password) {
+      this.error.set('Completá tu email y contraseña.');
+      return;
+    }
+
     this.cargando.set(true);
     this.error.set('');
-    this.auth.login(this.email, this.password).subscribe({
+    this.auth.login(email, password).subscribe({
       next: () => this.router.navigate(['/']),
       error: (e) => {
         this.error.set(mensajeDeError(e));

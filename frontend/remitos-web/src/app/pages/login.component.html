@@ -6,16 +6,16 @@
       <p class="subtitle">Ingresá con tu cuenta para continuar</p>
     </div>
 
-    <form class="login-form" (ngSubmit)="entrar()">
+    <form class="login-form" (ngSubmit)="entrar(emailInput.value, passInput.value)">
       <label for="email">Email</label>
-      <input id="email" type="email" name="email" [(ngModel)]="email" autocomplete="username" placeholder="nombre&#64;empresa.com" required />
+      <input #emailInput id="email" type="email" name="email" [(ngModel)]="email" autocomplete="username" placeholder="nombre&#64;empresa.com" required />
 
       <label for="password">Contraseña</label>
-      <input id="password" type="password" name="password" [(ngModel)]="password" autocomplete="current-password" placeholder="Tu contraseña" required />
+      <input #passInput id="password" type="password" name="password" [(ngModel)]="password" autocomplete="current-password" placeholder="Tu contraseña" required />
 
       @if (error()) { <p class="error-text">{{ error() }}</p> }
 
-      <button type="submit" [disabled]="cargando() || !email || !password">
+      <button type="submit" [disabled]="cargando()">
         {{ cargando() ? 'Ingresando…' : 'Ingresar' }}
       </button>
     </form>
