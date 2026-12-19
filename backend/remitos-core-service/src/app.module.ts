@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { AuthModule } from './auth/auth.module';
 import { CatalogosModule } from './catalogos/catalogos.module';
 import { AuditoriaModule } from './auditoria/auditoria.module';
+import { RemitosConfigModule } from './config/remitos-config';
 import { ConsultasModule } from './consultas/consultas.module';
 import { FeriadosModule } from './feriados/feriados.module';
 import { HealthController } from './health.controller';
@@ -12,6 +13,7 @@ import { RemitosModule } from './remitos/remitos.module';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    RemitosConfigModule,
     PrismaModule,
     AuthModule,
     AuditoriaModule,

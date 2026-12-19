@@ -1,0 +1,55 @@
+import { Global, Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { crearRegexRemito } from '../domain';
+
+/**
+ * Configuración tipada de reglas de negocio para toda la API.
+ * Centraliza el parseo de variables de entorno en un único lugar (DRY)
+ * para evitar que varios servicios repitan defaults o conversiones.
+ */
+export class RemitosConfig {
+  /** Patrón válido del remito intercompany (por defecto R1209 + 1 + 7 dígitos). */
+  readonly regexIntercompany: RegExp;
+  /** Patrón válido del remito del proveedor (por defecto R1213 + 8 dígitos). */
+  readonly regexProveedor: RegExp;
+  /** Si falta fecha del R1213, usa la fecha del R1209 como respaldo para medir tiempos. */
+  readonly usarIntercompanySiFalta: boolean;
+  /** Si es true, exige el R1213 antes de cargar la fecha de presentación. */
+  readonly exigirProveedorParaPresentar: boolean;
+  /** Mínimo de remitos medidos para ingresar al ranking Top 3 de duración por farmacia. */
+  readonly minRemitosTop: number;
+  /** Zona horaria de referencia para calcular el día de hoy sin desfases UTC. */
+  readonly zonaHoraria: string;
+
+  constructor(config: ConfigService) {
+    this.regexIntercompany = crearRegexRemito(
+      config.get<string>('REMITO_REGEX') ?? '^R12091\\d{7}$',
+    );
+    this.regexProveedor = crearRegexRemito(
+      config.get<string>('REMITO_PROVEEDOR_REGEX') ?? '^R1213\\d{8}$',
+    );
+    this.usarIntercompanySiFalta =
+      config.get<string>('USAR_FECHA_INTERCOMPANY_SI_FALTA_PROVEEDOR') !== 'false';
+    this.exigirProveedorParaPresentar =
+      config.get<string>('EXIGIR_REMITO_PROVEEDOR_PARA_PRESENTAR') === 'true';
+
+    const minTop = Number(config.get<string>('MIN_REMITOS_TOP_FARMACIAS') ?? 3);
+    this.minRemitosTop = Number.isFinite(minTop) && minTop >= 1 ? minTop : 3;
+
+    this.zonaHoraria = config.get<string>('TIMEZONE') ?? 'America/Argentina/Buenos_Aires';
+  }
+}
+
+/** Módulo global que expone `RemitosConfig` mediante un Factory Provider. */
+@Global()
+@Module({
+  providers: [
+    {
+      provide: RemitosConfig,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => new RemitosConfig(config),
+    },
+  ],
+  exports: [RemitosConfig],
+})
+export class RemitosConfigModule {}

@@ -4,13 +4,13 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 import { AuditoriaService } from '../auditoria/auditoria.service';
+import { CatalogosService } from '../catalogos/catalogos.service';
+import { RemitosConfig } from '../config/remitos-config';
 import {
   CambioCampo,
   calcularCambios,
-  crearRegexRemito,
   dateAIso,
   EntradaEstado,
   estadoEfectivo,
@@ -21,7 +21,6 @@ import {
   parsearBusquedaRemito,
   validarCoherencia,
 } from '../domain';
-import { CatalogosService } from '../catalogos/catalogos.service';
 import { FeriadosService } from '../feriados/feriados.service';
 import { ActualizarRemitoDto } from './dto/actualizar-remito.dto';
 import { CrearRemitoDto } from './dto/crear-remito.dto';
@@ -61,32 +60,17 @@ type DatosNegocio = EntradaEstado & {
 
 @Injectable()
 export class RemitosService {
-  private readonly regex: RegExp;
-  private readonly regexProveedor: RegExp;
-  private readonly usarIntercompanySiFalta: boolean;
-  private readonly exigirProveedorParaPresentar: boolean;
-
   constructor(
     private readonly repo: RemitosRepository,
     private readonly feriados: FeriadosService,
     private readonly auditoria: AuditoriaService,
     private readonly catalogos: CatalogosService,
-    config: ConfigService,
-  ) {
-    this.regex = crearRegexRemito(
-      config.get<string>('REMITO_REGEX') ?? '^R12091\\d{7}$',
-    );
-    this.regexProveedor = crearRegexRemito(
-      config.get<string>('REMITO_PROVEEDOR_REGEX') ?? '^R1213\\d{8}$',
-    );
-    this.usarIntercompanySiFalta =
-      config.get<string>('USAR_FECHA_INTERCOMPANY_SI_FALTA_PROVEEDOR') !== 'false';
-    this.exigirProveedorParaPresentar =
-      config.get<string>('EXIGIR_REMITO_PROVEEDOR_PARA_PRESENTAR') === 'true';
-  }
+    private readonly config: RemitosConfig,
+  ) {}
 
   async buscar(numeroCrudo: string): Promise<RemitoVistaModel> {
     let numero = normalizarNumeroRemito(numeroCrudo);
+    // Permite ingresar 12 dígitos sin la 'R' inicial (ej. 121300000025).
     if (/^(1209|1213)\d{8}$/.test(numero)) numero = `R${numero}`;
     const remito = await this.repo.buscarPorNumero(numero);
     if (!remito) {
@@ -98,7 +82,7 @@ export class RemitosService {
   }
 
   /**
-   * Búsqueda flexible por R1209, R1213, últimos dígitos ('25') o prefijo + cortos ('R1213-25').
+   * Búsqueda flexible por R1209, R1213, últimos dígitos ('023') o prefijo + cortos ('R1213-25').
    */
   async sugerir(textoCrudo: string): Promise<RemitoVistaModel[]> {
     const busqueda = parsearBusquedaRemito(textoCrudo ?? '');
@@ -108,17 +92,17 @@ export class RemitosService {
     if (busqueda.tipo === 'exacta') {
       const encontrado = await this.repo.buscarPorNumero(busqueda.query);
       return encontrado
-        ? [aVista(encontrado, feriados, hoy, this.usarIntercompanySiFalta)]
+        ? [aVista(encontrado, feriados, hoy, this.config.usarIntercompanySiFalta)]
         : [];
     }
 
     const filas = await this.repo.buscarPorSufijo(busqueda.sufijo, busqueda.prefijo, 20);
-    return filas.map((r) => aVista(r, feriados, hoy, this.usarIntercompanySiFalta));
+    return filas.map((r) => aVista(r, feriados, hoy, this.config.usarIntercompanySiFalta));
   }
 
   async crear(dto: CrearRemitoDto, usuarioId?: number): Promise<RemitoVistaModel> {
     const numero = expandirRemito(dto.numero, 'intercompany');
-    if (!this.regex.test(numero)) {
+    if (!this.config.regexIntercompany.test(numero)) {
       throw new BadRequestException(
         `El remito intercompany '${numero}' no tiene un formato válido. Debe ser R1209 seguido de 8 dígitos empezando con 1 (ej. R120910000001).`,
       );
@@ -226,7 +210,7 @@ export class RemitosService {
   /** Remito + campos calculados (estado, demora, duración, base de medición). */
   private async vista(remito: RemitoCompleto): Promise<RemitoVistaModel> {
     const { feriados, hoy } = await this.feriados.contextoTiempo();
-    return aVista(remito, feriados, hoy, this.usarIntercompanySiFalta);
+    return aVista(remito, feriados, hoy, this.config.usarIntercompanySiFalta);
   }
 
   /** Normaliza y valida remitoProveedor (R1213) y teléfono; convierte "" a null. */
@@ -241,7 +225,7 @@ export class RemitosService {
         salida.remitoProveedor = null;
       } else {
         const expandido = expandirRemito(crudo, 'proveedor');
-        if (!this.regexProveedor.test(expandido)) {
+        if (!this.config.regexProveedor.test(expandido)) {
           throw new BadRequestException(
             `El remito del proveedor '${expandido}' no tiene un formato válido. Debe ser R1213 seguido de 8 dígitos (ej. R121300000001).`,
           );
@@ -387,7 +371,7 @@ export class RemitosService {
         fechaPresentacion: datos.fechaPresentacion ?? null,
       },
       {
-        exigirRemitoProveedorParaPresentar: this.exigirProveedorParaPresentar,
+        exigirRemitoProveedorParaPresentar: this.config.exigirProveedorParaPresentar,
         controlarProveedorAlPresentar,
       },
     );

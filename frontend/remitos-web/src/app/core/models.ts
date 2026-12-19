@@ -95,9 +95,9 @@ export interface Kpis {
   cantidad: number;
   promedio: number | null;
   maximo: number | null;
-  minRemitosTop: number;
-  topFarmacias: TopFarmaciaDuracion[];
-  topInconvenientes: TopFarmaciaInconvenientes[];
+  minRemitosTop?: number;
+  topFarmacias?: TopFarmaciaDuracion[];
+  topInconvenientes?: TopFarmaciaInconvenientes[];
 }
 
 export interface ConsultaRespuesta {

@@ -91,7 +91,7 @@
       </div>
       @if (r.kpis.topFarmacias?.length) {
         <ul class="top-lista">
-          @for (t of r.kpis.topFarmacias; track t.farmacia) {
+          @for (t of r.kpis.topFarmacias ?? []; track t.farmacia) {
             <li>
               <span class="rank">{{ $index + 1 }}</span>
               <div>
@@ -118,7 +118,7 @@
       </div>
       @if (r.kpis.topInconvenientes?.length) {
         <ul class="top-lista">
-          @for (t of r.kpis.topInconvenientes; track t.farmacia) {
+          @for (t of r.kpis.topInconvenientes ?? []; track t.farmacia) {
             <li>
               <span class="rank">{{ $index + 1 }}</span>
               <div>

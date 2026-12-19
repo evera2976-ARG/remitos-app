@@ -5,8 +5,10 @@ import { CAMPOS } from '../core/constantes';
 import { Afiliado, Farmacia, ItemRemito, Medicamento, ObraSocial } from '../core/models';
 import {
   completarRemito,
+  esRemitoProveedorValidoOpcional,
+  expandirCampoFormulario,
+  MSG_REMITO_PROVEEDOR_INVALIDO,
   REGEX_REMITO,
-  REGEX_REMITO_PROVEEDOR,
 } from '../core/remito.utils';
 
 @Component({
@@ -52,15 +54,7 @@ export class NuevoComponent implements OnInit {
   }
 
   expandirCampo(clave: string) {
-    if (clave === 'remitoProveedor' && this.datos[clave]) {
-      this.datos[clave] = completarRemito(String(this.datos[clave]), 'proveedor');
-    }
-  }
-
-  proveedorValido(): boolean {
-    const v = this.datos['remitoProveedor'];
-    if (!v || !String(v).trim()) return true;
-    return REGEX_REMITO_PROVEEDOR.test(completarRemito(String(v), 'proveedor'));
+    expandirCampoFormulario(this.datos, clave);
   }
 
   agregar() {
@@ -84,10 +78,8 @@ export class NuevoComponent implements OnInit {
   }
 
   guardar() {
-    if (!this.proveedorValido()) {
-      this.error.set(
-        'El remito del proveedor debe ser R1213 seguido de 8 dígitos (ej. R1213-00000001) o sus últimos dígitos.',
-      );
+    if (!esRemitoProveedorValidoOpcional(this.datos['remitoProveedor'])) {
+      this.error.set(MSG_REMITO_PROVEEDOR_INVALIDO);
       return;
     }
 

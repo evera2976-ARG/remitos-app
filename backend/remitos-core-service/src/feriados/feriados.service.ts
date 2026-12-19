@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { RemitosConfig } from '../config/remitos-config';
 import { dateAIso, hoyIso, IsoDate } from '../domain';
-import { PrismaService } from '../prisma/prisma.service';
+import { FeriadosRepository } from './feriados.repository';
 
 /**
  * Feriados para el cálculo de días hábiles.
@@ -12,8 +12,8 @@ import { PrismaService } from '../prisma/prisma.service';
  *
  * Opción A (rápida, DBeaver): abrir un editor SQL en la base remitos_core y ejecutar
  *
- *   INSERT INTO feriados (fecha, descripcion)
- *   VALUES ('2026-12-31', 'Feriado puente')
+ *   INSERT INTO feriados (fecha, descripcion, "esNoHabil")
+ *   VALUES ('2026-12-31', 'Feriado puente', true)
  *   ON CONFLICT (fecha) DO NOTHING;
  *
  * Opción B (queda en el repositorio): agregar la fecha al arreglo FERIADOS de
@@ -25,26 +25,19 @@ import { PrismaService } from '../prisma/prisma.service';
  */
 @Injectable()
 export class FeriadosService {
-  private readonly zona: string;
-
   constructor(
-    private readonly prisma: PrismaService,
-    config: ConfigService,
-  ) {
-    this.zona = config.get<string>('TIMEZONE') ?? 'America/Argentina/Buenos_Aires';
-  }
+    private readonly repo: FeriadosRepository,
+    private readonly config: RemitosConfig,
+  ) {}
 
   /** Lo que necesitan las reglas de tiempo: feriados y la fecha de hoy en la zona configurada. */
   async contextoTiempo(): Promise<{ feriados: ReadonlySet<IsoDate>; hoy: IsoDate }> {
-    return { feriados: await this.comoConjunto(), hoy: hoyIso(this.zona) };
+    return { feriados: await this.comoConjunto(), hoy: hoyIso(this.config.zonaHoraria) };
   }
 
   /** Conjunto de fechas ISO (solo días marcados como no hábiles) para las reglas de días hábiles. */
   async comoConjunto(): Promise<Set<IsoDate>> {
-    const filas = await this.prisma.feriado.findMany({
-      where: { esNoHabil: true },
-      select: { fecha: true },
-    });
+    const filas = await this.repo.listarNoHabiles();
     return new Set(filas.map((f) => dateAIso(f.fecha)));
   }
 }

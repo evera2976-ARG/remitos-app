@@ -2,9 +2,10 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { ApiService, mensajeDeError } from '../core/api.service';
-import { TonoPipe } from '../core/ui';
 import { ESTADOS, ESTADOS_GENERALES } from '../core/constantes';
-import { ConsultaRespuesta, ObraSocial, Remito } from '../core/models';
+import { exportarRemitosCsv } from '../core/csv.utils';
+import { ConsultaRespuesta, ObraSocial } from '../core/models';
+import { TonoPipe } from '../core/ui';
 
 const FILTROS_INICIALES = {
   estado: '',
@@ -45,6 +46,7 @@ export class ConsultasComponent implements OnInit {
       error: () => {},
     });
 
+    // Aplica filtros recibidos desde los accesos rápidos de Inicio.
     const qp = this.route.snapshot.queryParamMap;
     const estado = qp.get('estado');
     const estadoGeneral = qp.get('estadoGeneral');
@@ -67,80 +69,8 @@ export class ConsultasComponent implements OnInit {
     this.consultar();
   }
 
-  seriesDe(r: Remito): string {
-    return r.items
-      .map((it) => it.serieTrazabilidad)
-      .filter((s): s is string => Boolean(s))
-      .join(', ');
-  }
-
+  /** Delega la generación y descarga segura del CSV al utilitario puro `csv.utils.ts`. */
   descargarCsv() {
-    const data = this.res();
-    if (!data || !data.items.length) return;
-
-    const esc = (v: unknown) => {
-      let t = String(v === null || v === undefined ? '' : v);
-      if (/^[=+\-@]/.test(t)) t = "'" + t;
-      return '"' + t.replace(/"/g, '""') + '"';
-    };
-
-    const encabezados = [
-      'Remito intercompany',
-      'Remito proveedor',
-      'Farmacia / Institución',
-      'Localidad',
-      'Provincia',
-      'Obra social',
-      'Paciente',
-      'Teléfono',
-      'N° de serie',
-      'Fecha remito',
-      'Fecha remito proveedor',
-      'Estado general',
-      'Estado',
-      'Presentado',
-      'Demora (hábiles)',
-      'Duración total (hábiles)',
-      'Medido desde',
-      'Observaciones',
-      'Inconvenientes',
-    ];
-
-    const filas = data.items.map((r) => [
-      r.numero,
-      r.remitoProveedor ?? '',
-      r.farmacia?.nombre ?? '',
-      r.localidad,
-      r.provincia,
-      r.afiliado?.obraSocial ?? '',
-      r.afiliado?.nombre ?? '',
-      r.telefono ?? '',
-      this.seriesDe(r),
-      r.fechaRemito ?? '',
-      r.fechaRemitoProveedor ?? '',
-      r.estadoGeneral ?? '',
-      r.estado ?? '',
-      r.presentado
-        ? `SI${r.fechaPresentacion ? ` (${r.fechaPresentacion})` : ''}`
-        : 'NO',
-      r.demoraDias ?? '',
-      r.duracionHabiles ?? '',
-      r.medidoDesde || '',
-      r.obsRed ?? '',
-      r.inconvenientes ? 'SI' : 'NO',
-    ]);
-
-    const csv = [encabezados.map(esc).join(';')]
-      .concat(filas.map((fila) => fila.map(esc).join(';')))
-      .join('\r\n');
-
-    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `remitos_${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    exportarRemitosCsv(this.res()?.items ?? []);
   }
 }

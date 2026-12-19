@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
+import { AuditoriaRepository } from './auditoria.repository';
 import { AuditoriaService } from './auditoria.service';
 
-@Module({ providers: [AuditoriaService], exports: [AuditoriaService] })
+@Module({ providers: [AuditoriaRepository, AuditoriaService], exports: [AuditoriaService] })
 export class AuditoriaModule {}

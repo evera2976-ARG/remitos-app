@@ -4,6 +4,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { AuthController } from './auth.controller';
 import { JwtAuthGuard, RolesGuard } from './auth.guards';
+import { AuthRepository } from './auth.repository';
 import { AuthService } from './auth.service';
 
 @Module({
@@ -28,6 +29,7 @@ import { AuthService } from './auth.service';
   ],
   controllers: [AuthController],
   providers: [
+    AuthRepository,
     AuthService,
     // Orden importante: primero se valida el token, después el rol.
     { provide: APP_GUARD, useClass: JwtAuthGuard },

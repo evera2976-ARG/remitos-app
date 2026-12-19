@@ -4,6 +4,9 @@ export const REGEX_REMITO = /^R12091\d{7}$/;
 /** Formato del número de remito del proveedor: R1213 + 8 dígitos. */
 export const REGEX_REMITO_PROVEEDOR = /^R1213\d{8}$/;
 
+export const MSG_REMITO_PROVEEDOR_INVALIDO =
+  'El remito del proveedor debe ser R1213 seguido de 8 dígitos (ej. R1213-00000001) o sus últimos dígitos.';
+
 export type TipoRemito = 'intercompany' | 'proveedor';
 
 /** Quita espacios y guiones y pasa a mayúsculas. */
@@ -34,4 +37,22 @@ export function completarRemito(texto: string, tipo: TipoRemito = 'intercompany'
   const m = q.match(/^R1213(\d{1,7})$/);
   if (m) return 'R1213' + m[1].padStart(8, '0');
   return q;
+}
+
+/** Expande el campo si se trata de `remitoProveedor` y tiene contenido. */
+export function expandirCampoFormulario(
+  modelo: Record<string, any>,
+  clave: string,
+): void {
+  if (clave === 'remitoProveedor' && modelo[clave]) {
+    modelo[clave] = completarRemito(String(modelo[clave]), 'proveedor');
+  }
+}
+
+/** Valida `remitoProveedor` solo cuando tiene valor (campo opcional). */
+export function esRemitoProveedorValidoOpcional(valor: unknown): boolean {
+  if (valor === null || valor === undefined) return true;
+  const texto = String(valor).trim();
+  if (!texto) return true;
+  return REGEX_REMITO_PROVEEDOR.test(completarRemito(texto, 'proveedor'));
 }

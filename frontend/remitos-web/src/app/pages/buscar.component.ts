@@ -1,17 +1,20 @@
-import { Component, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, mensajeDeError } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
-import { PASOS, PasoPipe, TonoPipe } from '../core/ui';
 import { CAMPOS } from '../core/constantes';
 import { EventoAuditoria, Remito } from '../core/models';
 import {
   completarRemito,
+  esRemitoProveedorValidoOpcional,
+  expandirCampoFormulario,
+  MSG_REMITO_PROVEEDOR_INVALIDO,
   normalizarRemito,
   REGEX_REMITO,
   REGEX_REMITO_PROVEEDOR,
 } from '../core/remito.utils';
+import { PASOS, PasoPipe, TonoPipe } from '../core/ui';
 
 @Component({
   selector: 'app-buscar',
@@ -41,6 +44,7 @@ export class BuscarComponent {
     let texto = normalizarRemito(this.numero);
     if (!texto) return;
 
+    // Permite ingresar los 12 dígitos completos sin anteponer la 'R'.
     if (/^(1209|1213)\d{8}$/.test(texto)) {
       texto = `R${texto}`;
     }
@@ -77,9 +81,7 @@ export class BuscarComponent {
   }
 
   expandirCampo(clave: string) {
-    if (clave === 'remitoProveedor' && this.form[clave]) {
-      this.form[clave] = completarRemito(String(this.form[clave]), 'proveedor');
-    }
+    expandirCampoFormulario(this.form, clave);
   }
 
   private fallo(e: unknown) {
@@ -144,13 +146,8 @@ export class BuscarComponent {
       this.ok.set('No hay cambios para guardar.');
       return;
     }
-    if (
-      cambios['remitoProveedor'] &&
-      !REGEX_REMITO_PROVEEDOR.test(String(cambios['remitoProveedor']))
-    ) {
-      this.error.set(
-        'El remito del proveedor debe ser R1213 seguido de 8 dígitos (ej. R1213-00000001) o sus últimos dígitos.',
-      );
+    if (!esRemitoProveedorValidoOpcional(cambios['remitoProveedor'])) {
+      this.error.set(MSG_REMITO_PROVEEDOR_INVALIDO);
       return;
     }
     if (r.presentado && !confirm('Este remito ya está PRESENTADO. ¿Confirmás el cambio?')) return;

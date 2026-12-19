@@ -1,48 +1,66 @@
 import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
-import {
-  calcularKpis,
-  cumpleFiltroRemito,
-  normalizarNumeroRemito,
-  resolverEstadosFiltro,
-} from '../domain';
+import { RemitosConfig } from '../config/remitos-config';
+import { calcularKpis, normalizarNumeroRemito, resolverEstadosFiltro } from '../domain';
 import { FeriadosService } from '../feriados/feriados.service';
 import { aVista } from '../remitos/remito.mapper';
 import { RemitosRepository } from '../remitos/remitos.repository';
 import { ConsultaQueryDto } from './consultas.dto';
+import { filtrarEnMemoria } from './consultas.filtros';
 import { COMPARADORES } from './consultas.ordenes';
 import { OrdenConsultaEnum } from './model/consulta-service.enum';
 import { ConsultaScreenModel } from './model/consulta-service.model';
 
 @Injectable()
 export class ConsultasService {
-  private readonly usarIntercompanySiFalta: boolean;
-  private readonly minRemitosTop: number;
-
   constructor(
     private readonly repo: RemitosRepository,
     private readonly feriados: FeriadosService,
-    config: ConfigService,
-  ) {
-    this.usarIntercompanySiFalta =
-      config.get<string>('USAR_FECHA_INTERCOMPANY_SI_FALTA_PROVEEDOR') !== 'false';
-    const minTop = Number(config.get<string>('MIN_REMITOS_TOP_FARMACIAS') ?? 3);
-    this.minRemitosTop = Number.isFinite(minTop) && minTop >= 1 ? minTop : 3;
-  }
+    private readonly config: RemitosConfig,
+  ) {}
 
   async consultar(q: ConsultaQueryDto): Promise<ConsultaScreenModel> {
-    const estados = resolverEstadosFiltro(q);
+    const estadosPermitidos = resolverEstadosFiltro(q);
 
     // Filtros contradictorios: no puede haber resultados.
-    if (estados && estados.length === 0) {
+    if (estadosPermitidos && estadosPermitidos.length === 0) {
       return new ConsultaScreenModel({
         total: 0,
-        kpis: calcularKpis([], [], this.minRemitosTop),
+        kpis: calcularKpis([], [], this.config.minRemitosTop),
         items: [],
       });
     }
 
+    const where = this.armarWherePrisma(q);
+    const [filas, { feriados, hoy }] = await Promise.all([
+      this.repo.listar(where),
+      this.feriados.contextoTiempo(),
+    ]);
+
+    const vistas = filas.map((r) =>
+      aVista(r, feriados, hoy, this.config.usarIntercompanySiFalta),
+    );
+    const items = filtrarEnMemoria(vistas, { query: q, estadosPermitidos });
+
+    // KPIs y rankings sobre el conjunto filtrado, antes de ordenar.
+    const kpis = calcularKpis(
+      items.map((i) => i.duracionHabiles),
+      items.map((i) => ({
+        farmacia: i.farmacia?.nombre ?? null,
+        duracionHabiles: i.duracionHabiles,
+        inconvenientes: i.inconvenientes,
+      })),
+      this.config.minRemitosTop,
+    );
+
+    const comparar = COMPARADORES[q.orden ?? OrdenConsultaEnum.RECIENTE];
+    if (comparar) items.sort(comparar);
+
+    return new ConsultaScreenModel({ total: items.length, kpis, items });
+  }
+
+  /** Traduce los filtros que pueden ejecutarse directamente en PostgreSQL vía Prisma. */
+  private armarWherePrisma(q: ConsultaQueryDto): Prisma.RemitoWhereInput {
     const where: Prisma.RemitoWhereInput = {};
     if (q.inconvenientes !== undefined) where.inconvenientes = q.inconvenientes;
     if (q.farmaciaId) where.farmaciaId = q.farmaciaId;
@@ -71,6 +89,7 @@ export class ConsultasService {
         { obsRed: { contains: t, mode: 'insensitive' } },
         { observacionesPresentar: { contains: t, mode: 'insensitive' } },
       ];
+      // Si el usuario buscó con guiones/espacios (ej. R1209-10000025), también compara normalizado.
       if (tRemito && tRemito !== t.toUpperCase()) {
         condiciones.push(
           { numero: { contains: tRemito, mode: 'insensitive' } },
@@ -79,46 +98,6 @@ export class ConsultasService {
       }
       where.OR = condiciones;
     }
-
-    const [filas, { feriados, hoy }] = await Promise.all([
-      this.repo.listar(where),
-      this.feriados.contextoTiempo(),
-    ]);
-    let items = filas.map((r) => aVista(r, feriados, hoy, this.usarIntercompanySiFalta));
-
-    // Filtros derivados o por sufijo de remito
-    if (estados) {
-      items = items.filter((i) => i.estado !== null && estados.includes(i.estado));
-    }
-    if (q.remito?.trim()) {
-      items = items.filter((i) => cumpleFiltroRemito(i.numero, q.remito));
-    }
-    if (q.remitoProveedor?.trim()) {
-      items = items.filter((i) => cumpleFiltroRemito(i.remitoProveedor, q.remitoProveedor));
-    }
-    if (q.medidoDesde) {
-      items = items.filter((i) => i.medidoDesde === q.medidoDesde);
-    }
-
-    // "Presentado pero sin duración medible" requiere el campo derivado.
-    if (q.situacion === 'SIN_DURACION') {
-      items = items.filter((i) => i.duracionHabiles === null);
-    }
-
-    // KPIs y rankings sobre el conjunto filtrado, antes de ordenar.
-    const kpis = calcularKpis(
-      items.map((i) => i.duracionHabiles),
-      items.map((i) => ({
-        farmacia: i.farmacia?.nombre ?? null,
-        duracionHabiles: i.duracionHabiles,
-        inconvenientes: i.inconvenientes,
-      })),
-      this.minRemitosTop,
-    );
-
-    const comparar = COMPARADORES[q.orden ?? OrdenConsultaEnum.RECIENTE];
-    if (comparar) items.sort(comparar);
-
-    return new ConsultaScreenModel({ total: items.length, kpis, items });
+    return where;
   }
 }

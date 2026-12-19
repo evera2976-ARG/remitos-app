@@ -1,14 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { normalizarNumeroRemito } from '../domain';
-import { PrismaService } from '../prisma/prisma.service';
+import { AccionAuditoria, AuditoriaRepository } from './auditoria.repository';
 
-export type AccionAuditoria = 'CREAR' | 'ACTUALIZAR';
+export { AccionAuditoria } from './auditoria.repository';
 
 @Injectable()
 export class AuditoriaService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly repo: AuditoriaRepository) {}
 
+  /** Registra un evento de auditoría (de alta o actualización), opcionalmente dentro de `tx`. */
   registrar(
     accion: AccionAuditoria,
     remitoId: number,
@@ -16,20 +17,11 @@ export class AuditoriaService {
     usuarioId?: number,
     tx?: Prisma.TransactionClient,
   ) {
-    // Con `tx`, el registro entra en la misma transacción que el cambio auditado.
-    return (tx ?? this.prisma).auditoria.create({
-      data: { accion, remitoId, detalle, usuarioId },
-    });
+    return this.repo.crear(accion, remitoId, detalle, usuarioId, tx);
   }
 
+  /** Devuelve el historial cronológico descendente buscando por R1209 o R1213. */
   historialDeRemito(numero: string) {
-    const n = normalizarNumeroRemito(numero);
-    return this.prisma.auditoria.findMany({
-      where: {
-        OR: [{ remito: { numero: n } }, { remito: { remitoProveedor: n } }],
-      },
-      include: { usuario: { select: { nombre: true } } },
-      orderBy: { fecha: 'desc' },
-    });
+    return this.repo.listarPorRemito(normalizarNumeroRemito(numero));
   }
 }
