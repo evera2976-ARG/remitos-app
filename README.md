@@ -12,6 +12,9 @@ un sistema en Google Sheets + Apps Script y se migró a un stack web moderno con
 puras, pruebas automatizadas y migración de negocio).
 **Todos los datos de ejemplo son ficticios.**
 
+- **Demo web en vivo (Render + Neon):** https://remitos-web.onrender.com
+- **API / Swagger en vivo:** https://remitos-app.onrender.com/remitos-back/api
+
 ### Capturas
 
 <p align="center">
@@ -49,8 +52,10 @@ puras, pruebas automatizadas y migración de negocio).
 
 Usuario → Angular → NestJS (`remitos-core-service`) → PostgreSQL
 
-- `backend/remitos-core-service`: API REST. Capas **controller → service → repository**;
-  las reglas de negocio viven en `src/domain` como funciones puras con tests.
+- `backend/remitos-core-service`: API REST. Capas **controller → service → repository**
+  (Prisma vive únicamente en los `*.repository.ts` de cada módulo);
+  las reglas de negocio viven en `src/domain` como funciones puras con tests, y la
+  configuración de negocio se centraliza en `src/config/remitos-config.ts`.
   Cada módulo separa: `dto/` (lo que entra, validado), `model/` (contrato de lo que sale hacia el front)
   y `*.enum.ts` (valores fijos).
 - `frontend/remitos-web`: Angular 18 (standalone). `cd frontend/remitos-web && npm install && npm start` → http://localhost:5301
@@ -154,6 +159,9 @@ Conexión desde DBeaver: PostgreSQL · localhost:5432 · base `remitos_core` · 
 
 ### Demo en internet (Render + Neon)
 
+- **Web en vivo:** https://remitos-web.onrender.com
+- **API / Swagger:** https://remitos-app.onrender.com/remitos-back/api
+
 Pensada para plan gratuito: la API y el front en **Render** y la base en **Neon**.
 
 | Pieza | Servicio | Configuración clave |
@@ -240,7 +248,7 @@ O agregarlo al arreglo `FERIADOS` de `backend/remitos-core-service/prisma/seed.t
 
 ### Decisiones de diseño
 
-- **Doble remito (`R1209` y `R1213`)**: el remito intercompany se valida con `R1209` + `1` + 7 dígitos (`^R12091\d{7}$`) y el del proveedor con `R1213` + 8 dígitos (`^R1213\d{8}$`), ambos con expansión automática de últimos dígitos y restricciones CHECK en SQL (unicidad, formato, `fechaRemitoProveedor` requiere `remitoProveedor`, y `fechaRemitoProveedor >= fechaRemito`).
+- **Doble remito (`R1209` y `R1213`)**: el remito intercompany se valida con `R1209` + `1` + 7 dígitos (`^R12091\d{7}$`) y el del proveedor con `R1213` + 8 dígitos (`^R1213\d{8}$`), ambos con expansión automática de últimos dígitos y restricciones CHECK en SQL (unicidad, formato, `fechaRemitoProveedor` requiere `remitoProveedor`, y `fechaRemitoProveedor >= fechaRemito`). Al buscar por dígitos sin prefijo, el sistema prioriza siempre el remito del proveedor (`R1213`) y usa `R1209` como respaldo.
 - **Base de medición, demora y duración en días hábiles**: `medidoDesde` prioriza la fecha del remito del proveedor (`R1213`) y usa `R1209` como respaldo si falta (`USAR_FECHA_INTERCOMPANY_SI_FALTA_PROVEEDOR=true`). Tanto la demora como la duración total se calculan en **días hábiles** descontando fines de semana y feriados con `esNoHabil = true`.
 - **Presentación y teléfono**: `EXIGIR_REMITO_PROVEEDOR_PARA_PRESENTAR` permite exigir `R1213` al cargar `fechaPresentacion` (desactivado por defecto para compatibilidad con pedidos históricos). El teléfono acepta formato libre con entre 8 y 15 dígitos.
 - **Estados calculados**: `estado`, `estadoGeneral`, tipo de conformidad, `medidoDesde`, demora y duración se **calculan** (traducción fiel de las fórmulas de las columnas H, C y D de la planilla, en `src/domain/estados.ts` y `src/domain/remito.rules.ts`); no se guardan. Los estados que la hoja cargaba a mano se guardan en `estadoManual` y tienen prioridad.
@@ -254,8 +262,9 @@ both intercompany (`R1209`) and supplier (`R1213`) delivery notes — with KPIs 
 delay and total duration in business days, top-3 pharmacy rankings, and CSV export.
 Originally built on Google Sheets + Apps Script and migrated to NestJS + PostgreSQL + Angular
 using **agentic AI-assisted development**.
-See the Spanish section for setup; Swagger is served at
-`http://localhost:5002/remitos-back/api`. All sample data is fictitious.
+See the Spanish section for setup; live demo is available at
+https://remitos-web.onrender.com (Swagger API: https://remitos-app.onrender.com/remitos-back/api,
+local Swagger: `http://localhost:5002/remitos-back/api`). All sample data is fictitious.
 
 **Run it anywhere with Docker only** (no Node or PostgreSQL needed):
 
