@@ -9,6 +9,7 @@ import { FeriadosModule } from './feriados/feriados.module';
 import { HealthController } from './health.controller';
 import { PrismaModule } from './prisma/prisma.module';
 import { RemitosModule } from './remitos/remitos.module';
+import { TrazabilidadModule } from './trazabilidad/trazabilidad.module';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { RemitosModule } from './remitos/remitos.module';
     CatalogosModule,
     RemitosModule,
     ConsultasModule,
+    TrazabilidadModule,
   ],
   controllers: [HealthController],
 })

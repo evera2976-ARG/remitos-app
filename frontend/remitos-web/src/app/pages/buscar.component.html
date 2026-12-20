@@ -71,6 +71,96 @@
           </table>
         </div>
       }
+
+      <div class="trazabilidad-barra">
+        <div>
+          <strong>Trazabilidad ANMAT (SNT)</strong>
+          <span class="subtitulo">Consulta movimientos INFORMADA / CONFIRMADA por número de serie</span>
+        </div>
+        <button
+          type="button"
+          class="sec"
+          [disabled]="cargandoTrazabilidad()"
+          (click)="consultarTrazabilidad(r)"
+        >
+          {{ cargandoTrazabilidad() ? 'Consultando ANMAT...' : 'Consultar trazabilidad ANMAT' }}
+        </button>
+      </div>
+
+      @if (errorTrazabilidad()) {
+        <p class="alerta error">{{ errorTrazabilidad() }}</p>
+      }
+
+      @if (trazabilidad(); as traz) {
+        <div class="trazabilidad-panel">
+          <div class="trazabilidad-resumen">
+            <span class="badge" [class.ok]="traz.origen === 'ANMAT_TEST'">
+              Origen: {{ traz.origen === 'ANMAT_TEST' ? 'ANMAT Entorno de Pruebas' : 'Simulado' }}
+            </span>
+            <span>Series: <strong>{{ traz.resumen.totalSeries }}</strong></span>
+            <span>Informadas: <strong>{{ traz.resumen.informadas }}</strong></span>
+            <span>Confirmadas: <strong>{{ traz.resumen.confirmadas }}</strong></span>
+            @if (traz.resumen.sinMovimientos > 0) {
+              <span>Sin movimientos: <strong>{{ traz.resumen.sinMovimientos }}</strong></span>
+            }
+          </div>
+
+          @if (traz.series.length === 0) {
+            <p class="vacio">Este remito no tiene ítems con número de serie cargado.</p>
+          } @else {
+            <div class="tabla-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Serie</th>
+                    <th>Medicamento</th>
+                    <th>Estado ANMAT</th>
+                    <th>Movimientos (Informada / Confirmada)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (s of traz.series; track s.itemId) {
+                    <tr>
+                      <td><code>{{ s.serie }}</code></td>
+                      <td>{{ s.sku }} · {{ s.medicamento }}</td>
+                      <td>
+                        <span
+                          class="badge"
+                          [class.ok]="s.estadoActual === 'CONFIRMADA'"
+                          [class.warn]="s.estadoActual === 'INFORMADA'"
+                        >
+                          {{ s.estadoActual }}
+                        </span>
+                      </td>
+                      <td>
+                        @if (s.movimientos.length === 0) {
+                          <span>Sin movimientos registrados en ANMAT</span>
+                        } @else {
+                          <ul class="movs-lista">
+                            @for (m of s.movimientos; track m.idTransaccion) {
+                              <li>
+                                <strong>{{ m.estado }}</strong> · {{ m.evento }}
+                                @if (m.fechaEvento) {
+                                  <span>({{ m.fechaEvento }})</span>
+                                }
+                                @if (m.razonSocialOrigen || m.razonSocialDestino) {
+                                  <span class="gln-detalle">
+                                    {{ m.razonSocialOrigen ?? 'Origen' }} → {{ m.razonSocialDestino ?? 'Destino' }}
+                                  </span>
+                                }
+                              </li>
+                            }
+                          </ul>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      }
     </section>
 
     <section class="panel">

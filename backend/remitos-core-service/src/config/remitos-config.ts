@@ -2,8 +2,20 @@ import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { crearRegexRemito } from '../domain';
 
+export type ModoAnmat = 'simulado' | 'soap';
+
+export interface AnmatConfig {
+  modo: ModoAnmat;
+  wsUrl: string;
+  wsUser: string;
+  wsPassword: string;
+  agenteUsuario: string;
+  agentePassword: string;
+  timeoutMs: number;
+}
+
 /**
- * Configuración tipada de reglas de negocio para toda la API.
+ * Configuración tipada de reglas de negocio e integraciones para toda la API.
  * Centraliza el parseo de variables de entorno en un único lugar (DRY)
  * para evitar que varios servicios repitan defaults o conversiones.
  */
@@ -20,6 +32,8 @@ export class RemitosConfig {
   readonly minRemitosTop: number;
   /** Zona horaria de referencia para calcular el día de hoy sin desfases UTC. */
   readonly zonaHoraria: string;
+  /** Parámetros de conexión al Web Service SOAP de ANMAT / PAMI (Trazamed). */
+  readonly anmat: AnmatConfig;
 
   constructor(config: ConfigService) {
     this.regexIntercompany = crearRegexRemito(
@@ -37,6 +51,20 @@ export class RemitosConfig {
     this.minRemitosTop = Number.isFinite(minTop) && minTop >= 1 ? minTop : 3;
 
     this.zonaHoraria = config.get<string>('TIMEZONE') ?? 'America/Argentina/Buenos_Aires';
+
+    const modoCrudo = (config.get<string>('ANMAT_MODO') ?? 'simulado').trim().toLowerCase();
+    const timeoutMs = Number(config.get<string>('ANMAT_TIMEOUT_MS') ?? 8000);
+    this.anmat = {
+      modo: modoCrudo === 'soap' ? 'soap' : 'simulado',
+      wsUrl:
+        config.get<string>('ANMAT_WS_URL') ??
+        'https://servicios.pami.org.ar/trazamed.WebService',
+      wsUser: config.get<string>('ANMAT_WS_USER') ?? 'testwservice',
+      wsPassword: config.get<string>('ANMAT_WS_PASSWORD') ?? 'testwservicepsw',
+      agenteUsuario: config.get<string>('ANMAT_AGENTE_USUARIO') ?? '',
+      agentePassword: config.get<string>('ANMAT_AGENTE_PASSWORD') ?? '',
+      timeoutMs: Number.isFinite(timeoutMs) && timeoutMs >= 1000 ? timeoutMs : 8000,
+    };
   }
 }
 

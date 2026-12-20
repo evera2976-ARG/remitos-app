@@ -278,4 +278,41 @@ describe('API de remitos (e2e)', () => {
       ).toBe(true);
     });
   });
+
+  describe('Trazabilidad ANMAT', () => {
+    it('consulta movimientos INFORMADA / CONFIRMADA de las series de un remito existente', async () => {
+      const numero = numeroTest(11);
+      await api()
+        .post(`${API}/remitos`)
+        .set(conToken(admin))
+        .send({
+          numero,
+          farmaciaId,
+          afiliadoId,
+          fechaRemito: '2026-10-12',
+          items: [
+            { medicamentoId, cantidad: 1, serieTrazabilidad: 'E2E-SERIE-001' },
+          ],
+        })
+        .expect(201);
+
+      const res = await api()
+        .get(`${API}/remitos/${numero}/trazabilidad`)
+        .set(conToken(lectura))
+        .expect(200);
+
+      expect(res.body.numeroInterno).toBe(numero);
+      expect(['SIMULADO', 'ANMAT_TEST']).toContain(res.body.origen);
+      expect(res.body.resumen.totalSeries).toBe(1);
+      expect(res.body.series[0].serie).toBe('E2E-SERIE-001');
+      expect(['INFORMADA', 'CONFIRMADA']).toContain(res.body.series[0].estadoActual);
+    });
+
+    it('responde 404 si el remito no existe', async () => {
+      await api()
+        .get(`${API}/remitos/R12099999999/trazabilidad`)
+        .set(conToken(lectura))
+        .expect(404);
+    });
+  });
 });

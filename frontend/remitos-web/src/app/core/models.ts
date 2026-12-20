@@ -114,3 +114,47 @@ export interface CampoForm {
   opciones?: string[];
   placeholder?: string;
 }
+
+export type EstadoMovimientoAnmat = 'INFORMADA' | 'CONFIRMADA';
+export type OrigenTrazabilidadAnmat = 'ANMAT_TEST' | 'SIMULADO';
+
+export interface MovimientoSerieAnmat {
+  idTransaccion: string;
+  estado: EstadoMovimientoAnmat;
+  fechaEvento: string;
+  fechaTransaccion: string;
+  idEvento: string | null;
+  evento: string;
+  gtin: string | null;
+  lote: string | null;
+  glnOrigen: string | null;
+  razonSocialOrigen: string | null;
+  glnDestino: string | null;
+  razonSocialDestino: string | null;
+  numeroRemitoAnmat: string | null;
+}
+
+export interface SerieTrazabilidadAnmat {
+  itemId: number;
+  sku: string;
+  medicamento: string;
+  serie: string;
+  estadoActual: EstadoMovimientoAnmat | 'SIN_MOVIMIENTOS';
+  tieneInformada: boolean;
+  tieneConfirmada: boolean;
+  movimientos: MovimientoSerieAnmat[];
+}
+
+export interface ResultadoTrazabilidadRemito {
+  numeroInterno: string;
+  numeroProveedor: string | null;
+  origen: OrigenTrazabilidadAnmat;
+  consultadoEn: string;
+  resumen: {
+    totalSeries: number;
+    informadas: number;
+    confirmadas: number;
+    sinMovimientos: number;
+  };
+  series: SerieTrazabilidadAnmat[];
+}

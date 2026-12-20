@@ -21,6 +21,12 @@ export class ApiService {
     return this.http.get<EventoAuditoria[]>(`${BASE}/remitos/${encodeURIComponent(numero)}/historial`);
   }
 
+  trazabilidad(numero: string): Observable<import('./models').ResultadoTrazabilidadRemito> {
+    return this.http.get<import('./models').ResultadoTrazabilidadRemito>(
+      `${BASE}/remitos/${encodeURIComponent(numero)}/trazabilidad`,
+    );
+  }
+
   buscar(numero: string): Observable<Remito> {
     return this.http.get<Remito>(`${BASE}/remitos/${encodeURIComponent(numero)}`);
   }

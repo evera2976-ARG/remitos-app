@@ -1,10 +1,11 @@
 import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { catchError, finalize, of } from 'rxjs';
 import { ApiService, mensajeDeError } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { CAMPOS } from '../core/constantes';
-import { EventoAuditoria, Remito } from '../core/models';
+import { EventoAuditoria, Remito, ResultadoTrazabilidadRemito } from '../core/models';
 import {
   completarRemito,
   esRemitoProveedorValidoOpcional,
@@ -36,6 +37,9 @@ export class BuscarComponent {
   ok = signal('');
   opciones = signal<Remito[]>([]);
   historial = signal<EventoAuditoria[]>([]);
+  trazabilidad = signal<ResultadoTrazabilidadRemito | null>(null);
+  cargandoTrazabilidad = signal(false);
+  errorTrazabilidad = signal('');
 
   buscar() {
     this.error.set('');
@@ -84,6 +88,24 @@ export class BuscarComponent {
     expandirCampoFormulario(this.form, clave);
   }
 
+  /** Consulta en ANMAT (entorno de pruebas o simulado) los movimientos INFORMADA/CONFIRMADA por serie. */
+  consultarTrazabilidad(r: Remito) {
+    this.cargandoTrazabilidad.set(true);
+    this.errorTrazabilidad.set('');
+    this.api
+      .trazabilidad(r.numero)
+      .pipe(
+        catchError((e) => {
+          this.errorTrazabilidad.set(mensajeDeError(e));
+          return of(null);
+        }),
+        finalize(() => this.cargandoTrazabilidad.set(false)),
+      )
+      .subscribe((res) => {
+        if (res) this.trazabilidad.set(res);
+      });
+  }
+
   private fallo(e: unknown) {
     this.remito.set(null);
     this.error.set(mensajeDeError(e));
@@ -102,6 +124,8 @@ export class BuscarComponent {
   }
 
   private cargar(r: Remito) {
+    this.trazabilidad.set(null);
+    this.errorTrazabilidad.set('');
     this.api.historial(r.numero).subscribe({
       next: (h) => this.historial.set(h),
       error: () => this.historial.set([]),
