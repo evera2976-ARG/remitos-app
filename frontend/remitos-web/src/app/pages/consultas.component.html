@@ -147,6 +147,7 @@
           <th>Fecha R1213</th>
           <th>Estado general</th>
           <th>Estado</th>
+          <th>ANMAT</th>
           <th class="num">Demora (háb.)</th>
           <th class="num">Duración (háb.)</th>
           <th>Medido desde</th>
@@ -166,6 +167,14 @@
             <td>{{ i.fechaRemitoProveedor ?? '—' }}</td>
             <td><span class="badge" [attr.data-tono]="i.estadoGeneral | tono">{{ i.estadoGeneral ?? '—' }}</span></td>
             <td>{{ i.estado ?? '—' }}</td>
+            <td>
+              <span
+                class="badge"
+                [attr.data-tono]="i.estadoAnmat === 'CONFIRMADA' ? 'ok' : i.estadoAnmat === 'INFORMADA' ? 'warn' : 'muted'"
+              >
+                {{ i.estadoAnmat === 'SIN_SERIES' ? 'Sin series' : (i.estadoAnmat ?? '—') }}
+              </span>
+            </td>
             <td class="num" [class.alerta]="(i.demoraDias ?? 0) >= 10" [class.atencion]="(i.demoraDias ?? 0) >= 5 && (i.demoraDias ?? 0) < 10">{{ i.demoraDias ?? '—' }}</td>
             <td class="num" [class.alerta]="(i.duracionHabiles ?? 0) >= 10" [class.atencion]="(i.duracionHabiles ?? 0) >= 5 && (i.duracionHabiles ?? 0) < 10">{{ i.duracionHabiles ?? '—' }}</td>
             <td>{{ i.medidoDesde || '—' }}</td>

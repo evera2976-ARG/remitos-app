@@ -37,6 +37,7 @@ export interface Remito {
   remitoProveedor: string | null;
   estado: string | null;
   estadoGeneral: string | null;
+  estadoAnmat?: 'INFORMADA' | 'CONFIRMADA' | 'SIN_SERIES';
   tipoConformidad: string | null;
   presentado: boolean;
   medidoDesde: 'R1213' | 'R1209' | '';

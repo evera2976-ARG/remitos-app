@@ -88,6 +88,18 @@ export class BuscarComponent {
     expandirCampoFormulario(this.form, clave);
   }
 
+  /** Devuelve el estado ANMAT consolidado para mostrar en la cabecera de la ficha. */
+  estadoAnmatFicha(r: Remito): string | null {
+    const traz = this.trazabilidad();
+    if (traz) {
+      if (traz.resumen.confirmadas > 0 && traz.resumen.informadas === 0) return 'CONFIRMADA';
+      if (traz.resumen.confirmadas > 0) return 'CONFIRMADA';
+      if (traz.resumen.informadas > 0) return 'INFORMADA';
+      return traz.resumen.totalSeries === 0 ? 'SIN_SERIES' : 'SIN_MOVIMIENTOS';
+    }
+    return r.estadoAnmat ?? null;
+  }
+
   /** Consulta en ANMAT (entorno de pruebas o simulado) los movimientos INFORMADA/CONFIRMADA por serie. */
   consultarTrazabilidad(r: Remito) {
     this.cargandoTrazabilidad.set(true);
@@ -131,6 +143,9 @@ export class BuscarComponent {
       error: () => this.historial.set([]),
     });
     this.remito.set(r);
+    if (r.items.some((it) => Boolean(it.serieTrazabilidad?.trim()))) {
+      this.consultarTrazabilidad(r);
+    }
     this.original = {};
     this.form = {};
     for (const c of CAMPOS) {

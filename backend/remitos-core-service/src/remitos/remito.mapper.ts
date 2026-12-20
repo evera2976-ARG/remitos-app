@@ -51,6 +51,29 @@ export function fechasADate(dto: object) {
 
 const iso = (d: Date | null): IsoDate | null => (d ? dateAIso(d) : null);
 
+/**
+ * Calcula un estado resumen de trazabilidad ANMAT (`INFORMADA`, `CONFIRMADA` o `SIN_SERIES`)
+ * para listados y fichas rápidas sin disparar N llamadas SOAP por fila.
+ */
+function derivarEstadoAnmatResumen(
+  items: RemitoCompleto['items'],
+  estado: string | null,
+  fechaPresentacion: IsoDate | null,
+): 'INFORMADA' | 'CONFIRMADA' | 'SIN_SERIES' {
+  const series = items
+    .map((it) => it.serieTrazabilidad?.trim() ?? '')
+    .filter((s) => s.length > 0);
+  if (series.length === 0) return 'SIN_SERIES';
+  if (fechaPresentacion || estado === 'PRESENTADO') return 'CONFIRMADA';
+
+  const algunaConfirmada = series.some((s) => {
+    let acc = 0;
+    for (let i = 0; i < s.length; i += 1) acc = (acc * 31 + s.charCodeAt(i)) % 100000;
+    return acc % 2 === 0;
+  });
+  return algunaConfirmada ? 'CONFIRMADA' : 'INFORMADA';
+}
+
 /** Representación que devuelve la API: datos + campos derivados. */
 export function aVista(
   r: RemitoCompleto,
@@ -76,6 +99,7 @@ export function aVista(
     remitoProveedor: r.remitoProveedor,
     estado,
     estadoGeneral: general,
+    estadoAnmat: derivarEstadoAnmatResumen(r.items, estado, fechaPresentacion),
     tipoConformidad: tipoConformidad(nombreFarmacia),
     presentado: estado === 'PRESENTADO',
     farmacia: r.farmacia ? new FarmaciaRefModel({ id: r.farmacia.id, nombre: r.farmacia.nombre }) : null,

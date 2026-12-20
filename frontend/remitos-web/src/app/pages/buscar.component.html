@@ -30,6 +30,14 @@
     <div class="ficha-cab">
       <span class="numero">{{ r.numero }}</span>
       <span class="badge" [attr.data-tono]="r.estadoGeneral | tono">{{ r.estadoGeneral ?? 'Sin estado general' }}</span>
+      @if (estadoAnmatFicha(r); as anmatEst) {
+        <span
+          class="badge"
+          [attr.data-tono]="anmatEst === 'CONFIRMADA' ? 'ok' : anmatEst === 'INFORMADA' ? 'warn' : 'muted'"
+        >
+          ANMAT: {{ anmatEst === 'SIN_SERIES' ? 'Sin series' : anmatEst }}
+        </span>
+      }
     </div>
 
     <section class="panel">

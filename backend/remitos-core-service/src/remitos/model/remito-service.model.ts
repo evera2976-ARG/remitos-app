@@ -60,6 +60,8 @@ export class RemitoItemModel {
   }
 }
 
+export type EstadoAnmatResumen = 'INFORMADA' | 'CONFIRMADA' | 'SIN_SERIES';
+
 export class RemitoVistaModel {
   public id: number;
   public numero: string;
@@ -67,6 +69,7 @@ export class RemitoVistaModel {
   // Campos calculados (no se guardan en la base)
   public estado: EstadoRemito | null;
   public estadoGeneral: EstadoGeneral | null;
+  public estadoAnmat: EstadoAnmatResumen;
   public tipoConformidad: TipoConformidad | null;
   public presentado: boolean;
   public demoraDias: number | null;
@@ -105,6 +108,7 @@ export class RemitoVistaModel {
     remitoProveedor: string | null;
     estado: EstadoRemito | null;
     estadoGeneral: EstadoGeneral | null;
+    estadoAnmat: EstadoAnmatResumen;
     tipoConformidad: TipoConformidad | null;
     presentado: boolean;
     demoraDias: number | null;
@@ -137,6 +141,7 @@ export class RemitoVistaModel {
     this.remitoProveedor = data.remitoProveedor;
     this.estado = data.estado;
     this.estadoGeneral = data.estadoGeneral;
+    this.estadoAnmat = data.estadoAnmat;
     this.tipoConformidad = data.tipoConformidad;
     this.presentado = data.presentado;
     this.demoraDias = data.demoraDias;
