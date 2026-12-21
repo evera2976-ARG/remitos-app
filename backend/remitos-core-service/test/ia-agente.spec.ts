@@ -1,7 +1,10 @@
 import { BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AgenteRetiroService } from '../src/agente-retiro/agente-retiro.service';
-import { SimuladoNotificacionAdapter } from '../src/agente-retiro/notificacion.port';
+import {
+  SimuladoNotificacionAdapter,
+  WebhookNotificacionAdapter,
+} from '../src/agente-retiro/notificacion.port';
 import { RemitosConfig } from '../src/config/remitos-config';
 import { GeminiIaAdapter } from '../src/ia/gemini-ia.adapter';
 import { IaSimuladoAdapter } from '../src/ia/ia-simulado.adapter';
@@ -175,6 +178,66 @@ describe('Módulo IA y Agente de Retiro', () => {
       expect(confirmado.coordinacion.estado).toBe('ORDEN_ENVIADA');
       expect(confirmado.retiro.ordenRetiro).toBe('OR-OCA-000025');
       expect(confirmado.envioOrden.enviado).toBe(true);
+    });
+  });
+
+  describe('WebhookNotificacionAdapter (Meta WhatsApp Cloud / Resend)', () => {
+    const originalFetch = global.fetch;
+    afterEach(() => {
+      global.fetch = originalFetch;
+    });
+
+    it('envía WhatsApp por Meta Cloud API cuando WHATSAPP_PHONE_NUMBER_ID y TOKEN están configurados', async () => {
+      const config = new RemitosConfig({
+        get: (k: string) =>
+          ({
+            NOTIFICACION_MODO: 'real',
+            WHATSAPP_PHONE_NUMBER_ID: '123456789',
+            WHATSAPP_ACCESS_TOKEN: 'meta-token',
+          })[k],
+      } as unknown as ConfigService);
+
+      global.fetch = jest.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({ messages: [{ id: 'wamid.123' }] }),
+      }) as Response);
+
+      const adapter = new WebhookNotificacionAdapter(config);
+      const res = await adapter.enviar({
+        canal: 'WHATSAPP',
+        destinatario: '+541124066973',
+        asunto: 'Retiro',
+        cuerpo: 'Hola farmacia',
+      });
+      expect(res.origen).toBe('WHATSAPP_CLOUD');
+      expect(res.referencia).toBe('wamid.123');
+    });
+
+    it('envía Email por Resend API cuando RESEND_API_KEY está configurado', async () => {
+      const config = new RemitosConfig({
+        get: (k: string) =>
+          ({
+            NOTIFICACION_MODO: 'real',
+            RESEND_API_KEY: 're_test_123',
+          })[k],
+      } as unknown as ConfigService);
+
+      global.fetch = jest.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({ id: 'email_123' }),
+      }) as Response);
+
+      const adapter = new WebhookNotificacionAdapter(config);
+      const res = await adapter.enviar({
+        canal: 'EMAIL',
+        destinatario: 'farmacia@ejemplo.com',
+        asunto: 'Retiro',
+        cuerpo: 'Hola farmacia',
+      });
+      expect(res.origen).toBe('RESEND');
+      expect(res.referencia).toBe('email_123');
     });
   });
 });

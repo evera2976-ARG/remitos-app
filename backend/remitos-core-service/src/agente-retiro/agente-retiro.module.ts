@@ -24,7 +24,7 @@ import {
         config: RemitosConfig,
         simulado: SimuladoNotificacionAdapter,
         webhook: WebhookNotificacionAdapter,
-      ) => (config.notificacion.modo === 'webhook' ? webhook : simulado),
+      ) => (config.notificacion.modo === 'simulado' ? simulado : webhook),
     },
     AgenteRetiroService,
   ],

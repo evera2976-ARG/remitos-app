@@ -233,6 +233,15 @@ export class BuscarComponent {
       });
   }
 
+  /** Devuelve el enlace directo wa.me o mailto: para abrir el mensaje en el dispositivo si hace falta. */
+  enlaceContactoDirecto(canal: 'WHATSAPP' | 'EMAIL', destinatario: string, mensaje: string): string {
+    if (canal === 'WHATSAPP') {
+      const tel = destinatario.replace(/\D/g, '');
+      return `https://wa.me/${tel}?text=${encodeURIComponent(mensaje)}`;
+    }
+    return `mailto:${destinatario}?subject=${encodeURIComponent('Coordinación de retiro documental')}&body=${encodeURIComponent(mensaje)}`;
+  }
+
   /** Solo se puede cancelar si el pedido todavía no fue retirado por la logística. */
   esCancelableLogistica(r: Remito): boolean {
     const est = r.logisticaEstado ?? 'SOLICITADO';

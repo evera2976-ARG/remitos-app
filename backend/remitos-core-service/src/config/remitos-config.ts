@@ -6,7 +6,7 @@ export type ModoAnmat = 'simulado' | 'soap';
 export type ModoLogistica = 'simulado' | 'real';
 export type OperadorLogisticoConfig = 'OCA' | 'ANDREANI';
 export type ModoIa = 'simulado' | 'gemini';
-export type ModoNotificacion = 'simulado' | 'webhook';
+export type ModoNotificacion = 'simulado' | 'webhook' | 'real';
 
 export interface IaConfig {
   modo: ModoIa;
@@ -18,7 +18,11 @@ export interface IaConfig {
 export interface NotificacionConfig {
   modo: ModoNotificacion;
   whatsappWebhookUrl: string;
+  whatsappPhoneNumberId: string;
+  whatsappAccessToken: string;
   emailWebhookUrl: string;
+  resendApiKey: string;
+  emailFrom: string;
 }
 
 export interface LogisticaConfig {
@@ -147,9 +151,13 @@ export class RemitosConfig {
       .trim()
       .toLowerCase();
     this.notificacion = {
-      modo: modoNotif === 'webhook' ? 'webhook' : 'simulado',
+      modo: modoNotif === 'real' ? 'real' : modoNotif === 'webhook' ? 'webhook' : 'simulado',
       whatsappWebhookUrl: config.get<string>('NOTIFICACION_WHATSAPP_WEBHOOK_URL') ?? '',
+      whatsappPhoneNumberId: config.get<string>('WHATSAPP_PHONE_NUMBER_ID') ?? '',
+      whatsappAccessToken: config.get<string>('WHATSAPP_ACCESS_TOKEN') ?? '',
       emailWebhookUrl: config.get<string>('NOTIFICACION_EMAIL_WEBHOOK_URL') ?? '',
+      resendApiKey: config.get<string>('RESEND_API_KEY') ?? '',
+      emailFrom: config.get<string>('EMAIL_FROM') ?? 'Remitos App <onboarding@resend.dev>',
     };
   }
 }
