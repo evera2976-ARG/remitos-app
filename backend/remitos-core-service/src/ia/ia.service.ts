@@ -66,8 +66,39 @@ export class IaService {
     });
 
     let filtrados = items;
-    if (q.includes('presentad') && !q.includes('sin presentar')) {
+    if (f.soloPresentados || (q.includes('presentad') && !q.includes('sin presentar') && !q.includes('faltan presentar'))) {
       filtrados = filtrados.filter((r) => r.presentado);
+    }
+    if (f.soloPendientes) {
+      filtrados = filtrados.filter((r) => !r.presentado);
+    }
+    if (f.soloDispensados) {
+      const estadosDispensados = new Set([
+        'PARA PRESENTAR',
+        'ENTREGADO AL PACIENTE',
+        'DOCUMENTACION EN VIAJE',
+        'DOCUMENTACIÓN EN VIAJE',
+        'CONFORMADO POR AFILIADO EN VIAJE',
+      ]);
+      filtrados = filtrados.filter((r) => {
+        const est = (r.estado ?? '').toUpperCase();
+        const obs = `${r.obsRed ?? ''} ${r.observacionesPresentar ?? ''} ${r.detalleInconvenientes ?? ''}`.toLowerCase();
+        return (
+          estadosDispensados.has(est) ||
+          Boolean(r.retiroAfiliado) ||
+          Boolean(r.fechaConfPaciente) ||
+          obs.includes('entregad') ||
+          obs.includes('dispensad')
+        );
+      });
+    }
+    if (f.estadosIncluidos?.length) {
+      const inc = new Set(f.estadosIncluidos.map((e) => e.toUpperCase()));
+      filtrados = filtrados.filter((r) => inc.has((r.estado ?? '').toUpperCase()));
+    }
+    if (f.estadosExcluidos?.length) {
+      const exc = new Set(f.estadosExcluidos.map((e) => e.toUpperCase()));
+      filtrados = filtrados.filter((r) => !exc.has((r.estado ?? '').toUpperCase()));
     }
     if (q.includes('demorad') || q.includes('7 dias') || q.includes('7 días')) {
       filtrados = filtrados.filter((r) => (r.demoraDias ?? r.duracionHabiles ?? 0) > 7);

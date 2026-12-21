@@ -51,15 +51,55 @@ Texto adicional: ${entrada.textoCrudo ?? '(ninguno)'}`;
   }
 
   async interpretarConsulta(pregunta: string): Promise<RespuestaCopilotoIa> {
-    const prompt = `Traducí la consulta del usuario sobre remitos médicos a filtros JSON.
-Campos permitidos en "filtros":
-- "estadoGeneral": "EN PROCESO" | "CON INCONVENIENTES" | "CERRADO" | "ANULADO" (opcional)
-- "situacion": "SIN_PRESENTAR" | "SIN_DURACION" (opcional)
-- "inconvenientes": "true" | "false" (opcional)
-- "orden": "reciente" | "demora" | "duracion" (opcional)
-- "texto": string (para farmacia, afiliado, remito, serie o SKU; opcional)
-Devolvé SOLO JSON: { "interpretacion": string, "filtros": { ... } }.
-Pregunta: "${pregunta}"`;
+    const hoy = new Date().toISOString().slice(0, 10);
+    const instruccionSistema = [
+      'Sos el asistente operativo del sistema de gestión de remitos (3PL farmacéutico).',
+      `Fecha actual: ${hoy}.`,
+      '',
+      'CAMPOS DE LA BASE:',
+      '- numero: remito intercompany (R1209). remitoProveedor: remito del proveedor (R1213).',
+      '- duracionHabiles: días hábiles desde el remito hasta la presentación (solo presentado = true).',
+      '- demoraDias: días hábiles que lleva abierto un pedido aún NO presentado.',
+      '- estadoAnmat: estado en trazabilidad ANMAT (INFORMADA, CONFIRMADA o SIN_SERIES).',
+      '- logisticaOperador / logisticaEstado: operador (OCA / ANDREANI) y estado de tracking.',
+      '- inconvenientes: true o false.',
+      '',
+      'DEFINICIÓN OFICIAL DE ESTADOS Y CIRCUITOS:',
+      '1. PRESENTADO: remito ya presentado a la obra social (presentado = true).',
+      '2. PARA PRESENTAR: ya entregado al paciente y documentación en oficinas lista para presentar.',
+      '3. ENTREGADO AL PACIENTE: entregado al paciente, pendiente de coordinar retiro documental con logística.',
+      '4. DOCUMENTACION EN VIAJE: documentación retirada de farmacia en viaje hacia droguería.',
+      '5. CONFORMADO POR AFILIADO EN VIAJE: remito conformado por el afiliado en viaje hacia droguería.',
+      '6. CONFORMADO POR PUNTO DE DISPENSA EN VIAJE: conformidad de farmacia/clínica en viaje (no implica entrega al afiliado).',
+      '7. EN FARMACIA: recepcionado por la farmacia, pendiente de entregar al afiliado.',
+      '8. PEDIDO NUEVO: salió de droguería hacia farmacia sin certeza interna de recepción.',
+      '9. ANULADO / DEVOLUCIÓN: cancelado o a devolver.',
+      '',
+      'REGLAS DE INTERPRETACIÓN:',
+      '- Si preguntan por remitos "dispensados al paciente" o "entregados" que faltan presentar: NO filtres por un único estado; poné soloDispensados=true y soloPendientes=true (incluye PARA PRESENTAR, ENTREGADO AL PACIENTE, DOCUMENTACION EN VIAJE, CONFORMADO POR AFILIADO EN VIAJE y observaciones de entrega al paciente).',
+      '- Si además dicen "que no estén en viaje", agregá en estadosExcluidos: ["DOCUMENTACION EN VIAJE", "CONFORMADO POR AFILIADO EN VIAJE", "CONFORMADO POR PUNTO DE DISPENSA EN VIAJE"].',
+      '- Respondé en español, claro y directo.',
+    ].join('\n');
+
+    const prompt = `${instruccionSistema}
+
+Traducí la pregunta del usuario a JSON estricto con esta estructura:
+{
+  "interpretacion": string, // explicación breve en español de qué se busca
+  "filtros": {
+    "estadoGeneral"?: "PEDIDO NUEVO" | "EN PROCESO" | "PROCESO FINALIZADO" | "DOC. CON PROBLEMAS" | "DOC EN SB CON PROBLEMAS" | "ANULACIONES/DEVOLUCIONES" | "DOC CON PROBLEMAS EN FARMACIA O CON OPERADOR LOGISTICO",
+    "situacion"?: "SIN_PRESENTAR" | "SIN_DURACION",
+    "inconvenientes"?: "true" | "false",
+    "orden"?: "reciente" | "demora" | "duracion",
+    "texto"?: string,
+    "soloPresentados"?: boolean,
+    "soloPendientes"?: boolean,
+    "soloDispensados"?: boolean,
+    "estadosIncluidos"?: string[],
+    "estadosExcluidos"?: string[]
+  }
+}
+Pregunta del usuario: "${pregunta}"`;
 
     const json = await this.invocarGeminiJson<Omit<RespuestaCopilotoIa, 'origen'>>([
       { text: prompt },

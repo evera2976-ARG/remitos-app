@@ -40,6 +40,11 @@ export interface FiltrosConsultasIa {
   inconvenientes?: 'true' | 'false' | '';
   orden?: 'reciente' | 'demora' | 'duracion';
   texto?: string;
+  soloPresentados?: boolean;
+  soloPendientes?: boolean;
+  soloDispensados?: boolean;
+  estadosIncluidos?: string[];
+  estadosExcluidos?: string[];
 }
 
 export interface RespuestaCopilotoIa {

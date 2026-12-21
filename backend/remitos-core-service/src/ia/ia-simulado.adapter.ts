@@ -52,12 +52,31 @@ export class IaSimuladoAdapter implements IaProvider {
     const filtros: FiltrosConsultasIa = {};
     const partes: string[] = [];
 
-    if (q.includes('sin presentar') || q.includes('pendiente')) {
+    if (q.includes('sin presentar') || q.includes('pendiente') || q.includes('faltan presentar')) {
       filtros.situacion = 'SIN_PRESENTAR';
+      filtros.soloPendientes = true;
       partes.push('sin presentar');
     } else if (q.includes('presentad')) {
       filtros.estadoGeneral = 'PROCESO FINALIZADO';
+      filtros.soloPresentados = true;
       partes.push('presentados');
+    }
+
+    if (q.includes('dispensad') || q.includes('entregado al paciente') || q.includes('entregados a paciente')) {
+      filtros.soloDispensados = true;
+      filtros.soloPendientes = true;
+      filtros.situacion = 'SIN_PRESENTAR';
+      partes.push('dispensados al paciente pendientes');
+    }
+
+    if (q.includes('no esten en viaje') || q.includes('no estén en viaje') || q.includes('sin viaje')) {
+      filtros.estadosExcluidos = [
+        'DOCUMENTACION EN VIAJE',
+        'DOCUMENTACIÓN EN VIAJE',
+        'CONFORMADO POR AFILIADO EN VIAJE',
+        'CONFORMADO POR PUNTO DE DISPENSA EN VIAJE',
+      ];
+      partes.push('excluyendo estados en viaje');
     }
 
     if (q.includes('sin inconveniente')) {
