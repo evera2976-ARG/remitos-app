@@ -138,4 +138,54 @@ export class ConsultasComponent implements OnInit {
       items: actual.items.map((it) => (it.numero === numero ? { ...it, ...parche } : it)),
     });
   }
+
+  /** Solo se puede cancelar si la logística aún no retiró el envío (`SOLICITADO` o `PENDIENTE_RETIRO`). */
+  esCancelable(item: Remito): boolean {
+    const est = item.logisticaEstado ?? 'SOLICITADO';
+    return est === 'SOLICITADO' || est === 'PENDIENTE_RETIRO';
+  }
+
+  /** Descarga el PDF autenticado de la etiqueta logística y lo abre en una pestaña nueva. */
+  verEtiqueta(item: Remito) {
+    this.error.set('');
+    this.api
+      .descargarEtiquetaLogistica(item.numero)
+      .pipe(
+        catchError((e) => {
+          this.error.set(mensajeDeError(e));
+          return of(null);
+        }),
+      )
+      .subscribe((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank', 'noopener');
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      });
+  }
+
+  /** Cancela la orden de retiro si todavía no fue retirada por el correo. */
+  cancelarRetiro(item: Remito) {
+    this.error.set('');
+    this.procesandoLogistica.set(item.numero);
+    this.api
+      .cancelarRetiroLogistica(item.numero)
+      .pipe(
+        catchError((e) => {
+          this.error.set(mensajeDeError(e));
+          return of(null);
+        }),
+        finalize(() => this.procesandoLogistica.set(null)),
+      )
+      .subscribe((res) => {
+        if (!res) return;
+        this.actualizarFilaLogistica(item.numero, {
+          logisticaOperador: null,
+          logisticaOrdenRetiro: null,
+          logisticaNumeroEnvio: null,
+          logisticaEstado: null,
+          logisticaEtiquetaUrl: null,
+        });
+      });
+  }
 }

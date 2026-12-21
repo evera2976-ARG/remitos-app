@@ -5,10 +5,12 @@ import {
 } from '@nestjs/common';
 import { RemitosConfig } from '../config/remitos-config';
 import {
+  CancelarRetiroContexto,
   ConsultaTrackingContexto,
   CrearRetiroContexto,
   EventoTrackingLogistico,
   LogisticaStrategy,
+  ResultadoCancelacionRetiro,
   ResultadoRetiroLogistico,
   ResultadoTrackingLogistico,
 } from './logistica.port';
@@ -112,6 +114,47 @@ export class OcaAdapter implements LogisticaStrategy {
       etiquetaFormato: 'PDF',
       etiquetaUrl: `${wsUrl}?orden=${ordenRetiro}`,
       creadoEn: new Date().toISOString(),
+    };
+  }
+
+  async cancelarRetiro(ctx: CancelarRetiroContexto): Promise<ResultadoCancelacionRetiro> {
+    if (this.config.logistica.modo === 'simulado') {
+      return {
+        operador: 'OCA',
+        origen: 'SIMULADO',
+        numeroInterno: ctx.numeroInterno,
+        ordenRetiro: ctx.ordenRetiro,
+        cancelado: true,
+        canceladoEn: new Date().toISOString(),
+      };
+    }
+
+    const { wsUrl, usuario, password } = this.config.logistica.oca;
+    if (!usuario || !password) {
+      throw new ServiceUnavailableException(
+        'Faltan credenciales de OCA (OCA_USUARIO, OCA_PASSWORD) para anular órdenes reales.',
+      );
+    }
+
+    const body = `<?xml version="1.0" encoding="utf-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <AnularOrdenGenerada xmlns="http://webservice.oca.com.ar/">
+      <usr>${usuario}</usr>
+      <psw>${password}</psw>
+      <IdOrdenRetiro>${ctx.ordenRetiro}</IdOrdenRetiro>
+    </AnularOrdenGenerada>
+  </soap:Body>
+</soap:Envelope>`;
+
+    await this.invocarSoapOca(wsUrl, body, 'AnularOrdenGenerada');
+    return {
+      operador: 'OCA',
+      origen: 'OCA_WS',
+      numeroInterno: ctx.numeroInterno,
+      ordenRetiro: ctx.ordenRetiro,
+      cancelado: true,
+      canceladoEn: new Date().toISOString(),
     };
   }
 

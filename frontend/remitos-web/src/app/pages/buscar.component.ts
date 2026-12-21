@@ -148,6 +148,39 @@ export class BuscarComponent {
       });
   }
 
+  /** Solo se puede cancelar si el pedido todavía no fue retirado por la logística. */
+  esCancelableLogistica(r: Remito): boolean {
+    const est = r.logisticaEstado ?? 'SOLICITADO';
+    return est === 'SOLICITADO' || est === 'PENDIENTE_RETIRO';
+  }
+
+  /** Cancela la orden de retiro si aún no fue retirada por el correo. */
+  cancelarRetiroLogistica(r: Remito) {
+    this.generandoRetiro.set(true);
+    this.errorLogistica.set('');
+    this.api
+      .cancelarRetiroLogistica(r.numero)
+      .pipe(
+        catchError((e) => {
+          this.errorLogistica.set(mensajeDeError(e));
+          return of(null);
+        }),
+        finalize(() => this.generandoRetiro.set(false)),
+      )
+      .subscribe((res) => {
+        if (!res) return;
+        this.tracking.set(null);
+        this.remito.set({
+          ...r,
+          logisticaOperador: null,
+          logisticaOrdenRetiro: null,
+          logisticaNumeroEnvio: null,
+          logisticaEstado: null,
+          logisticaEtiquetaUrl: null,
+        });
+      });
+  }
+
   /** Descarga el PDF autenticado de la etiqueta logística y lo abre en una pestaña nueva. */
   verEtiquetaPdf(r: Remito) {
     this.errorLogistica.set('');

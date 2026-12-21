@@ -12,9 +12,13 @@ import {
   LOGISTICA_STRATEGIES,
   LogisticaStrategy,
   OperadorLogistico,
+  ResultadoCancelacionRetiro,
   ResultadoRetiroLogistico,
   ResultadoTrackingLogistico,
 } from './logistica.port';
+
+/** Estados en los que la orden aún no fue retirada por el correo y admite cancelación. */
+const ESTADOS_CANCELABLES = new Set(['SOLICITADO', 'PENDIENTE_RETIRO']);
 import { CrearRetiroDto } from './logistica.dto';
 
 /**
@@ -121,6 +125,45 @@ export class LogisticaService {
       filename: `etiqueta-${remito.logisticaOperador.toLowerCase()}-${remito.numero}.pdf`,
       buffer,
     };
+  }
+
+  /**
+   * Cancela una orden de retiro siempre que la logística todavía no haya retirado el pedido
+   * (`SOLICITADO` o `PENDIENTE_RETIRO`) y limpia los datos logísticos del remito.
+   */
+  async cancelarRetiro(numero: string): Promise<ResultadoCancelacionRetiro> {
+    const remito = await this.buscarRemitoObligatorio(numero);
+    if (!remito.logisticaOrdenRetiro || !remito.logisticaOperador) {
+      throw new NotFoundException(
+        `El remito ${remito.numero} no tiene una orden de retiro activa para cancelar.`,
+      );
+    }
+
+    const estadoActual = remito.logisticaEstado ?? 'SOLICITADO';
+    if (!ESTADOS_CANCELABLES.has(estadoActual)) {
+      throw new BadRequestException(
+        `No se puede cancelar la orden ${remito.logisticaOrdenRetiro} porque el envío ya figura en estado ${estadoActual}.`,
+      );
+    }
+
+    const estrategia = this.seleccionarEstrategia(remito.logisticaOperador);
+    const resultado = await estrategia.cancelarRetiro({
+      numeroInterno: remito.numero,
+      ordenRetiro: remito.logisticaOrdenRetiro,
+      numeroEnvio: remito.logisticaNumeroEnvio,
+    });
+
+    if (typeof this.repo.actualizarLogistica === 'function') {
+      await this.repo.actualizarLogistica(remito.numero, {
+        logisticaOperador: null,
+        logisticaOrdenRetiro: null,
+        logisticaNumeroEnvio: null,
+        logisticaEstado: null,
+        logisticaEtiquetaUrl: null,
+      });
+    }
+
+    return resultado;
   }
 
   private seleccionarEstrategia(operador?: string): LogisticaStrategy {

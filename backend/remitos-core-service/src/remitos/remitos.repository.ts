@@ -143,11 +143,11 @@ export class RemitosRepository {
   actualizarLogistica(
     numero: string,
     data: {
-      logisticaOperador?: string;
-      logisticaOrdenRetiro?: string;
-      logisticaNumeroEnvio?: string;
-      logisticaEstado?: string;
-      logisticaEtiquetaUrl?: string;
+      logisticaOperador?: string | null;
+      logisticaOrdenRetiro?: string | null;
+      logisticaNumeroEnvio?: string | null;
+      logisticaEstado?: string | null;
+      logisticaEtiquetaUrl?: string | null;
     },
   ) {
     return this.prisma.remito.update({

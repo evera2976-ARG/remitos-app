@@ -53,6 +53,12 @@ export class ApiService {
     });
   }
 
+  cancelarRetiroLogistica(numero: string): Observable<{ cancelado: boolean }> {
+    return this.http.delete<{ cancelado: boolean }>(
+      `${BASE}/remitos/${encodeURIComponent(numero)}/logistica/retiros`,
+    );
+  }
+
   buscar(numero: string): Observable<Remito> {
     return this.http.get<Remito>(`${BASE}/remitos/${encodeURIComponent(numero)}`);
   }

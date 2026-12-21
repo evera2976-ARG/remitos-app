@@ -5,10 +5,12 @@ import {
 } from '@nestjs/common';
 import { RemitosConfig } from '../config/remitos-config';
 import {
+  CancelarRetiroContexto,
   ConsultaTrackingContexto,
   CrearRetiroContexto,
   EventoTrackingLogistico,
   LogisticaStrategy,
+  ResultadoCancelacionRetiro,
   ResultadoRetiroLogistico,
   ResultadoTrackingLogistico,
 } from './logistica.port';
@@ -113,6 +115,37 @@ export class AndreaniAdapter implements LogisticaStrategy {
       etiquetaFormato: 'PDF',
       etiquetaUrl: `${apiUrl}/v2/ordenes-de-envio/${numeroEnvio}/etiquetas`,
       creadoEn: new Date().toISOString(),
+    };
+  }
+
+  async cancelarRetiro(ctx: CancelarRetiroContexto): Promise<ResultadoCancelacionRetiro> {
+    if (this.config.logistica.modo === 'simulado') {
+      return {
+        operador: 'ANDREANI',
+        origen: 'SIMULADO',
+        numeroInterno: ctx.numeroInterno,
+        ordenRetiro: ctx.ordenRetiro,
+        cancelado: true,
+        canceladoEn: new Date().toISOString(),
+      };
+    }
+
+    const token = await this.autenticarAndreani();
+    const { apiUrl } = this.config.logistica.andreani;
+    const numeroEnvio = ctx.numeroEnvio ?? ctx.ordenRetiro;
+    await this.invocarRestAndreani(
+      `${apiUrl}/v2/ordenes-de-envio/${encodeURIComponent(numeroEnvio)}`,
+      { method: 'DELETE', headers: { 'x-authorization-token': token } },
+      'cancelar-orden',
+    );
+
+    return {
+      operador: 'ANDREANI',
+      origen: 'ANDREANI_API',
+      numeroInterno: ctx.numeroInterno,
+      ordenRetiro: ctx.ordenRetiro,
+      cancelado: true,
+      canceladoEn: new Date().toISOString(),
     };
   }
 

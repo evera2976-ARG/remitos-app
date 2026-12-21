@@ -239,6 +239,11 @@
   font-size: 13px;
 }
 
+.btn-cancelar-orden {
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+}
+
 @media (max-width: 860px) {
   .historial li { grid-template-columns: 1fr; }
   .circuito li { font-size: 11px; }

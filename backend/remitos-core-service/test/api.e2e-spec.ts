@@ -355,6 +355,28 @@ describe('API de remitos (e2e)', () => {
         .set(conToken(lectura))
         .expect(200);
       expect(pdfRes.headers['content-type']).toContain('application/pdf');
+
+      // Como aún está en estado SOLICITADO (no retirado), ADMIN puede cancelarla.
+      const cancelRes = await api()
+        .delete(`${API}/remitos/${numero}/logistica/retiros`)
+        .set(conToken(admin))
+        .expect(200);
+      expect(cancelRes.body.cancelado).toBe(true);
+
+      // Si se vuelve a crear y el tracking avanza a EN_TRANSITO/ENTREGADO, ya no permite cancelar.
+      await api()
+        .post(`${API}/remitos/${numero}/logistica/retiros`)
+        .set(conToken(admin))
+        .send({ operador: 'OCA' })
+        .expect(201);
+      await api()
+        .get(`${API}/remitos/${numero}/logistica/tracking?operador=OCA`)
+        .set(conToken(lectura))
+        .expect(200);
+      await api()
+        .delete(`${API}/remitos/${numero}/logistica/retiros`)
+        .set(conToken(admin))
+        .expect(400);
     });
 
     it('responde 400 si el operador logístico es inválido', async () => {

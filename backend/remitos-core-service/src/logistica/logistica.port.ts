@@ -75,9 +75,25 @@ export interface ResultadoRetiroLogistico {
   creadoEn: string;
 }
 
+export interface CancelarRetiroContexto {
+  numeroInterno: string;
+  ordenRetiro: string;
+  numeroEnvio: string | null;
+}
+
+export interface ResultadoCancelacionRetiro {
+  operador: OperadorLogistico;
+  origen: OrigenDatosLogistica;
+  numeroInterno: string;
+  ordenRetiro: string;
+  cancelado: true;
+  canceladoEn: string;
+}
+
 /** Contrato Strategy que debe implementar cada adaptador logístico. */
 export interface LogisticaStrategy {
   readonly operador: OperadorLogistico;
   consultarTracking(ctx: ConsultaTrackingContexto): Promise<ResultadoTrackingLogistico>;
   crearRetiro(ctx: CrearRetiroContexto): Promise<ResultadoRetiroLogistico>;
+  cancelarRetiro(ctx: CancelarRetiroContexto): Promise<ResultadoCancelacionRetiro>;
 }

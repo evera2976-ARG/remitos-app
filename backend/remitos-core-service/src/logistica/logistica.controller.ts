@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Query, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiProduces, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { Roles } from '../auth/auth.decorators';
@@ -41,5 +41,14 @@ export class LogisticaController {
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
     res.send(buffer);
+  }
+
+  @Delete('retiros')
+  @Roles('ADMIN')
+  @ApiOperation({
+    summary: 'Cancela la orden de retiro si el envío todavía no fue retirado por la logística',
+  })
+  cancelarRetiro(@Param('numero') numero: string) {
+    return this.service.cancelarRetiro(numero);
   }
 }

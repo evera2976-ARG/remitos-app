@@ -103,6 +103,43 @@ describe('Logística (Adapter + Strategy: OCA / Andreani)', () => {
     ).rejects.toThrow(NotFoundException);
   });
 
+  it('permite cancelar si está SOLICITADO y rechaza con 400 si ya fue retirado (EN_TRANSITO / ENTREGADO)', async () => {
+    const config = crearConfig();
+    const oca = new OcaAdapter(config);
+    const repoEstados = {
+      buscarPorNumero: jest
+        .fn()
+        .mockResolvedValueOnce({
+          ...remitoMock,
+          logisticaOperador: 'OCA',
+          logisticaOrdenRetiro: 'OR-OCA-000025',
+          logisticaNumeroEnvio: 'OCA-R120910000025',
+          logisticaEstado: 'SOLICITADO',
+        })
+        .mockResolvedValueOnce({
+          ...remitoMock,
+          logisticaOperador: 'OCA',
+          logisticaOrdenRetiro: 'OR-OCA-000025',
+          logisticaNumeroEnvio: 'OCA-R120910000025',
+          logisticaEstado: 'EN_TRANSITO',
+        }),
+      actualizarLogistica: jest.fn(),
+    } as unknown as RemitosRepository;
+
+    const service = new LogisticaService(
+      repoEstados,
+      config,
+      new Map([[oca.operador, oca]]),
+    );
+
+    const cancelada = await service.cancelarRetiro('R120910000025');
+    expect(cancelada.cancelado).toBe(true);
+
+    await expect(service.cancelarRetiro('R120910000025')).rejects.toThrow(
+      BadRequestException,
+    );
+  });
+
   describe('Modo real (HTTP/SOAP mockeado)', () => {
     const originalFetch = global.fetch;
 

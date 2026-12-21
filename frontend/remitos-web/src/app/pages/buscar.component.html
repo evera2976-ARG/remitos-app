@@ -204,6 +204,16 @@
             >
               {{ cargandoTracking() ? 'Actualizando tracking...' : 'Actualizar tracking' }}
             </button>
+            @if (auth.esAdmin() && esCancelableLogistica(r)) {
+              <button
+                type="button"
+                class="sec btn-cancelar-orden"
+                [disabled]="generandoRetiro()"
+                (click)="cancelarRetiroLogistica(r)"
+              >
+                {{ generandoRetiro() ? 'Cancelando...' : 'Cancelar orden' }}
+              </button>
+            }
           </div>
         } @else if (auth.esAdmin()) {
           <div class="logistica-acciones">
