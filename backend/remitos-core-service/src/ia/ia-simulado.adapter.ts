@@ -55,11 +55,19 @@ export class IaSimuladoAdapter implements IaProvider {
     if (q.includes('sin presentar') || q.includes('pendiente')) {
       filtros.situacion = 'SIN_PRESENTAR';
       partes.push('sin presentar');
+    } else if (q.includes('presentad')) {
+      filtros.estadoGeneral = 'PROCESO FINALIZADO';
+      partes.push('presentados');
     }
-    if (q.includes('con inconveniente') || q.includes('problema') || q.includes('inconvenientes')) {
-      filtros.inconvenientes = q.includes('sin inconveniente') ? 'false' : 'true';
-      partes.push(filtros.inconvenientes === 'true' ? 'con inconvenientes' : 'sin inconvenientes');
+
+    if (q.includes('sin inconveniente')) {
+      filtros.inconvenientes = 'false';
+      partes.push('sin inconvenientes');
+    } else if (q.includes('con inconveniente') || q.includes('inconveniente') || q.includes('problema')) {
+      filtros.inconvenientes = 'true';
+      partes.push('con inconvenientes');
     }
+
     if (q.includes('demora') || q.includes('atrasad') || q.includes('7 dias') || q.includes('7 días')) {
       filtros.orden = 'demora';
       partes.push('ordenados por mayor demora');
@@ -67,12 +75,13 @@ export class IaSimuladoAdapter implements IaProvider {
       filtros.orden = 'duracion';
       partes.push('ordenados por mayor duración');
     }
-    if (q.includes('cerrado')) {
-      filtros.estadoGeneral = 'CERRADO';
-      partes.push('estado general CERRADO');
+
+    if (q.includes('cerrado') || q.includes('finalizado')) {
+      filtros.estadoGeneral = 'PROCESO FINALIZADO';
+      partes.push('estado general PROCESO FINALIZADO');
     } else if (q.includes('anulado')) {
-      filtros.estadoGeneral = 'ANULADO';
-      partes.push('estado general ANULADO');
+      filtros.estadoGeneral = 'ANULACIONES/DEVOLUCIONES';
+      partes.push('estado general ANULACIONES/DEVOLUCIONES');
     } else if (q.includes('en proceso')) {
       filtros.estadoGeneral = 'EN PROCESO';
       partes.push('estado general EN PROCESO');
@@ -81,14 +90,19 @@ export class IaSimuladoAdapter implements IaProvider {
     const matchFarmacia = /(farmacia\s+[a-záéíóúñ\s]{3,24})/i.exec(pregunta);
     if (matchFarmacia) {
       filtros.texto = matchFarmacia[1].trim();
-      partes.push(`texto "${filtros.texto}"`);
+      partes.push(`farmacia "${filtros.texto}"`);
     } else if (q.includes('andreani')) {
       filtros.texto = 'ANDREANI';
+      partes.push('operador Andreani');
     } else if (q.includes('oca')) {
       filtros.texto = 'OCA';
-    } else if (partes.length === 0 && pregunta.trim()) {
-      filtros.texto = pregunta.trim();
-      partes.push(`búsqueda "${filtros.texto}"`);
+      partes.push('operador OCA');
+    }
+
+    const matchNumero = /(R1209\d{8}|R1213\d{8})/i.exec(pregunta);
+    if (matchNumero) {
+      filtros.texto = matchNumero[1].toUpperCase();
+      partes.push(`remito ${filtros.texto}`);
     }
 
     return {
@@ -96,7 +110,7 @@ export class IaSimuladoAdapter implements IaProvider {
       interpretacion:
         partes.length > 0
           ? `Filtros aplicados: ${partes.join(', ')}.`
-          : 'Mostrando listado general ordenado por más recientes.',
+          : 'Resumen general de todos los remitos registrados.',
       filtros,
     };
   }

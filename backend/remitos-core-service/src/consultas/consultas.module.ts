@@ -8,5 +8,6 @@ import { ConsultasService } from './consultas.service';
   imports: [RemitosModule, FeriadosModule],
   controllers: [ConsultasController],
   providers: [ConsultasService],
+  exports: [ConsultasService],
 })
 export class ConsultasModule {}

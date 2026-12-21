@@ -1,0 +1,70 @@
+.chat-cab {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.chat-cab h1 { margin-bottom: 4px; }
+.chat-cab p { color: var(--suave); }
+
+.sugerencias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.chip {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  background: rgba(59, 130, 246, 0.12);
+  color: #93c5fd;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.chip:hover:not(:disabled) { background: rgba(59, 130, 246, 0.25); }
+
+.chat-historial {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.burbuja {
+  padding: 14px 16px;
+  border-radius: var(--r-m);
+  border: 1px solid var(--linea-suave);
+  background: var(--panel);
+}
+
+.burbuja.usuario {
+  align-self: flex-end;
+  max-width: 78%;
+  background: rgba(37, 99, 235, 0.16);
+  border-color: rgba(59, 130, 246, 0.35);
+}
+
+.burbuja-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 12.5px;
+  color: var(--suave);
+}
+
+.chat-tabla { margin-top: 10px; }
+.mas-nota { display: block; margin-top: 6px; color: var(--suave); font-size: 12px; }
+
+.chat-input {
+  display: flex;
+  gap: 10px;
+}
+
+.chat-input input { flex: 1; }

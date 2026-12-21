@@ -78,6 +78,10 @@ export class ApiService {
     );
   }
 
+  chatIa(pregunta: string): Observable<import('./models').RespuestaChatIa> {
+    return this.http.post<import('./models').RespuestaChatIa>(`${BASE}/ia/chat`, { pregunta });
+  }
+
   clasificarInconvenienteIa(body: {
     numero?: string;
     detalleInconvenientes?: string;

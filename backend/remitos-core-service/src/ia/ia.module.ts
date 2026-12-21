@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { RemitosConfig } from '../config/remitos-config';
+import { ConsultasModule } from '../consultas/consultas.module';
 import { GeminiIaAdapter } from './gemini-ia.adapter';
 import { IaSimuladoAdapter } from './ia-simulado.adapter';
 import { IaController } from './ia.controller';
@@ -11,6 +12,7 @@ import { IaService } from './ia.service';
  * Selecciona `GeminiIaAdapter` o `IaSimuladoAdapter` según `IA_MODO`.
  */
 @Module({
+  imports: [ConsultasModule],
   controllers: [IaController],
   providers: [
     GeminiIaAdapter,

@@ -36,4 +36,12 @@ export class IaController {
   clasificarInconveniente(@Body() dto: ClasificarInconvenienteDto) {
     return this.service.clasificarInconveniente(dto);
   }
+
+  @Post('chat')
+  @ApiOperation({
+    summary: 'Responde consultas conversacionales sobre los remitos reales en base de datos',
+  })
+  chat(@Body() dto: InterpretarConsultaDto) {
+    return this.service.chat(dto.pregunta);
+  }
 }

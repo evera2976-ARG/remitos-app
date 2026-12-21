@@ -1,4 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { ConsultasService } from '../consultas/consultas.service';
+import { OrdenConsultaEnum } from '../consultas/model/consulta-service.enum';
+import { ESTADOS_GENERALES, EstadoGeneral, Situacion } from '../domain';
 import {
   ClasificarInconvenienteDto,
   ExtraerRemitoDto,
@@ -11,6 +14,7 @@ export class IaService {
   constructor(
     @Inject(IA_PROVIDER)
     private readonly provider: IaProvider,
+    private readonly consultas: ConsultasService,
   ) {}
 
   extraerRemito(dto: ExtraerRemitoDto) {
@@ -27,5 +31,84 @@ export class IaService {
       detalleInconvenientes: dto.detalleInconvenientes,
       obsRed: dto.obsRed,
     });
+  }
+
+  /**
+   * Responde preguntas conversacionales consultando los remitos reales en Postgres
+   * según los filtros interpretados por la IA.
+   */
+  async chat(pregunta: string) {
+    const interpretado = await this.provider.interpretarConsulta(pregunta);
+    const q = pregunta.toLowerCase();
+    const f = interpretado.filtros;
+    const estadoGeneral = (ESTADOS_GENERALES as readonly string[]).includes(f.estadoGeneral ?? '')
+      ? (f.estadoGeneral as EstadoGeneral)
+      : undefined;
+    const situacion =
+      f.situacion === 'SIN_PRESENTAR' || f.situacion === 'SIN_DURACION'
+        ? (f.situacion as Situacion)
+        : undefined;
+    const inconvenientes =
+      f.inconvenientes === 'true' ? true : f.inconvenientes === 'false' ? false : undefined;
+    const orden =
+      f.orden === 'demora'
+        ? OrdenConsultaEnum.DEMORA
+        : f.orden === 'duracion'
+          ? OrdenConsultaEnum.DURACION
+          : OrdenConsultaEnum.RECIENTE;
+
+    const { items, kpis } = await this.consultas.consultar({
+      estadoGeneral,
+      situacion,
+      inconvenientes,
+      orden,
+      texto: f.texto === 'OCA' || f.texto === 'ANDREANI' ? undefined : f.texto,
+    });
+
+    let filtrados = items;
+    if (q.includes('presentad') && !q.includes('sin presentar')) {
+      filtrados = filtrados.filter((r) => r.presentado);
+    }
+    if (q.includes('demorad') || q.includes('7 dias') || q.includes('7 días')) {
+      filtrados = filtrados.filter((r) => (r.demoraDias ?? r.duracionHabiles ?? 0) > 7);
+    }
+    if (q.includes('oca')) {
+      filtrados = filtrados.filter((r) => r.logisticaOperador === 'OCA');
+    } else if (q.includes('andreani')) {
+      filtrados = filtrados.filter((r) => r.logisticaOperador === 'ANDREANI');
+    } else if (q.includes('tracking') || q.includes('retiro')) {
+      filtrados = filtrados.filter((r) => Boolean(r.logisticaOrdenRetiro));
+    }
+    if (q.includes('anmat') && q.includes('confirmad')) {
+      filtrados = filtrados.filter((r) => r.estadoAnmat === 'CONFIRMADA');
+    } else if (q.includes('anmat') && q.includes('informad')) {
+      filtrados = filtrados.filter((r) => r.estadoAnmat === 'INFORMADA');
+    }
+
+    const totalCoincidencias = filtrados.length;
+    const muestra = filtrados.slice(0, 8).map((r) => ({
+      numero: r.numero,
+      remitoProveedor: r.remitoProveedor,
+      farmacia: r.farmacia?.nombre ?? '—',
+      estado: r.estado ?? '—',
+      estadoGeneral: r.estadoGeneral ?? '—',
+      estadoAnmat: r.estadoAnmat,
+      logisticaOperador: r.logisticaOperador,
+      logisticaEstado: r.logisticaEstado,
+      demoraDias: r.demoraDias,
+    }));
+
+    const respuesta =
+      totalCoincidencias === 0
+        ? `No encontré remitos que coincidan con "${pregunta}". (${interpretado.interpretacion})`
+        : `Encontré **${totalCoincidencias} remito(s)** para tu consulta (${interpretado.interpretacion}). Promedio de duración medida: ${kpis.promedio ?? '—'} días hábiles (máximo ${kpis.maximo ?? '—'}).`;
+
+    return {
+      origen: interpretado.origen,
+      respuesta,
+      filtrosAplicados: interpretado.filtros,
+      totalCoincidencias,
+      muestra,
+    };
   }
 }

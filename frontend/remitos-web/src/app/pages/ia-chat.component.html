@@ -1,0 +1,71 @@
+<div class="chat-cab">
+  <div>
+    <h1>Consultar con IA</h1>
+    <p>Hacé preguntas en lenguaje natural sobre tus remitos, demoras, ANMAT y logística.</p>
+  </div>
+  <a routerLink="/consultas" class="btn suave">← Volver a Consultas</a>
+</div>
+
+<div class="sugerencias">
+  @for (s of sugerencias; track s) {
+    <button type="button" class="chip" [disabled]="enviando()" (click)="enviar(s)">{{ s }}</button>
+  }
+</div>
+
+@if (error()) { <p class="mensaje error">{{ error() }}</p> }
+
+<div class="chat-historial">
+  @for (m of mensajes(); track $index) {
+    <div class="burbuja" [class.usuario]="m.autor === 'usuario'" [class.ia]="m.autor === 'ia'">
+      <div class="burbuja-meta">
+        <strong>{{ m.autor === 'usuario' ? 'Vos' : 'Asistente IA' }}</strong>
+        @if (m.origen) { <span class="badge">{{ m.origen }}</span> }
+      </div>
+      <p>{{ m.texto }}</p>
+
+      @if (m.muestra?.length) {
+        <div class="tabla-wrap chat-tabla">
+          <table>
+            <thead>
+              <tr>
+                <th>Remito</th>
+                <th>R1213</th>
+                <th>Farmacia</th>
+                <th>Estado</th>
+                <th>ANMAT</th>
+                <th>Tracking</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (it of m.muestra ?? []; track it.numero) {
+                <tr>
+                  <td><code>{{ it.numero }}</code></td>
+                  <td>{{ it.remitoProveedor ?? '—' }}</td>
+                  <td>{{ it.farmacia }}</td>
+                  <td>{{ it.estado }}</td>
+                  <td>{{ it.estadoAnmat }}</td>
+                  <td>{{ it.logisticaOperador ? (it.logisticaOperador + ' · ' + (it.logisticaEstado ?? 'SOLICITADO')) : '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if ((m.total ?? 0) > (m.muestra?.length ?? 0)) {
+          <small class="mas-nota">Mostrando {{ m.muestra?.length }} de {{ m.total }} coincidencias.</small>
+        }
+      }
+    </div>
+  }
+</div>
+
+<div class="chat-input">
+  <input
+    [(ngModel)]="pregunta"
+    placeholder="Escribí tu consulta para la IA..."
+    [disabled]="enviando()"
+    (keyup.enter)="enviar()"
+  />
+  <button type="button" class="btn" [disabled]="enviando() || !pregunta.trim()" (click)="enviar()">
+    {{ enviando() ? 'Consultando...' : 'Enviar' }}
+  </button>
+</div>

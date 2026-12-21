@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, finalize, of } from 'rxjs';
 import { ApiService, mensajeDeError } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
@@ -27,7 +27,7 @@ const FILTROS_INICIALES = {
 @Component({
   selector: 'app-consultas',
   standalone: true,
-  imports: [FormsModule, TonoPipe],
+  imports: [FormsModule, RouterLink, TonoPipe],
   templateUrl: './consultas.component.html',
   styleUrls: ['./consultas.component.css'],
 })

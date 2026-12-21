@@ -410,6 +410,14 @@ describe('API de remitos (e2e)', () => {
         .send({ detalleInconvenientes: 'Falta firma en receta' })
         .expect(201);
       expect(clas.body.categoria).toBe('RECETA_INCOMPLETA');
+
+      const chat = await api()
+        .post(`${API}/ia/chat`)
+        .set(conToken(lectura))
+        .send({ pregunta: 'que remitos tengo presentados?' })
+        .expect(201);
+      expect(chat.body.totalCoincidencias).toBeGreaterThan(0);
+      expect(Array.isArray(chat.body.muestra)).toBe(true);
     });
 
     it('el agente contacta a la farmacia al dispensar y genera orden tras confirmar', async () => {

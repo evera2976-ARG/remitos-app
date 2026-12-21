@@ -246,3 +246,22 @@ export interface EstadoAgenteRetiro {
   dispensadoAPaciente: boolean;
   coordinacion: CoordinacionRetiro | null;
 }
+
+export interface MuestraChatIa {
+  numero: string;
+  remitoProveedor: string | null;
+  farmacia: string;
+  estado: string;
+  estadoGeneral: string;
+  estadoAnmat: string;
+  logisticaOperador: string | null;
+  logisticaEstado: string | null;
+  demoraDias: number | null;
+}
+
+export interface RespuestaChatIa {
+  origen: 'GEMINI' | 'SIMULADO';
+  respuesta: string;
+  totalCoincidencias: number;
+  muestra: MuestraChatIa[];
+}
