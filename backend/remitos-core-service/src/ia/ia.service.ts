@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConsultasService } from '../consultas/consultas.service';
 import { OrdenConsultaEnum } from '../consultas/model/consulta-service.enum';
 import { ESTADOS_GENERALES, EstadoGeneral, Situacion } from '../domain';
@@ -7,30 +7,50 @@ import {
   ExtraerRemitoDto,
   InterpretarConsultaDto,
 } from './ia.dto';
+import { IaSimuladoAdapter } from './ia-simulado.adapter';
 import { IA_PROVIDER, IaProvider } from './ia.port';
 
 @Injectable()
 export class IaService {
+  private readonly logger = new Logger(IaService.name);
+
   constructor(
     @Inject(IA_PROVIDER)
     private readonly provider: IaProvider,
+    private readonly simulado: IaSimuladoAdapter,
     private readonly consultas: ConsultasService,
   ) {}
 
-  extraerRemito(dto: ExtraerRemitoDto) {
-    return this.provider.extraerRemito(dto);
+  async extraerRemito(dto: ExtraerRemitoDto) {
+    try {
+      return await this.provider.extraerRemito(dto);
+    } catch (error) {
+      this.logger.warn(`Fallback a simulado en extraerRemito: ${error instanceof Error ? error.message : String(error)}`);
+      return this.simulado.extraerRemito(dto);
+    }
   }
 
-  interpretarConsulta(dto: InterpretarConsultaDto) {
-    return this.provider.interpretarConsulta(dto.pregunta);
+  async interpretarConsulta(dto: InterpretarConsultaDto) {
+    try {
+      return await this.provider.interpretarConsulta(dto.pregunta);
+    } catch (error) {
+      this.logger.warn(`Fallback a simulado en interpretarConsulta: ${error instanceof Error ? error.message : String(error)}`);
+      return this.simulado.interpretarConsulta(dto.pregunta);
+    }
   }
 
-  clasificarInconveniente(dto: ClasificarInconvenienteDto) {
-    return this.provider.clasificarInconveniente({
+  async clasificarInconveniente(dto: ClasificarInconvenienteDto) {
+    const entrada = {
       numeroInterno: dto.numero,
       detalleInconvenientes: dto.detalleInconvenientes,
       obsRed: dto.obsRed,
-    });
+    };
+    try {
+      return await this.provider.clasificarInconveniente(entrada);
+    } catch (error) {
+      this.logger.warn(`Fallback a simulado en clasificarInconveniente: ${error instanceof Error ? error.message : String(error)}`);
+      return this.simulado.clasificarInconveniente(entrada);
+    }
   }
 
   /**
@@ -38,7 +58,7 @@ export class IaService {
    * según los filtros interpretados por la IA.
    */
   async chat(pregunta: string) {
-    const interpretado = await this.provider.interpretarConsulta(pregunta);
+    const interpretado = await this.interpretarConsulta({ pregunta });
     const q = pregunta.toLowerCase();
     const f = interpretado.filtros;
     const estadoGeneral = (ESTADOS_GENERALES as readonly string[]).includes(f.estadoGeneral ?? '')

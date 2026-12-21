@@ -1,6 +1,7 @@
 import {
   BadGatewayException,
   Injectable,
+  Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { RemitosConfig } from '../config/remitos-config';
@@ -19,6 +20,7 @@ import {
  */
 @Injectable()
 export class GeminiIaAdapter implements IaProvider {
+  private readonly logger = new Logger(GeminiIaAdapter.name);
   private modeloResuelto: string | null = null;
 
   constructor(private readonly config: RemitosConfig) {}
@@ -158,6 +160,7 @@ Datos: detalle="${entrada.detalleInconvenientes ?? ''}", obs="${entrada.obsRed ?
       return JSON.parse(texto) as T;
     } catch (error) {
       if (error instanceof BadGatewayException) throw error;
+      this.logger.warn(`Fallo Gemini API (${modeloInicial}): ${error instanceof Error ? error.message : String(error)}`);
       throw new ServiceUnavailableException(
         `Error al consultar Gemini API: ${error instanceof Error ? error.message : String(error)}`,
       );
