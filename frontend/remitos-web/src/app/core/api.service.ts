@@ -47,6 +47,12 @@ export class ApiService {
     );
   }
 
+  descargarEtiquetaLogistica(numero: string): Observable<Blob> {
+    return this.http.get(`${BASE}/remitos/${encodeURIComponent(numero)}/logistica/etiqueta`, {
+      responseType: 'blob',
+    });
+  }
+
   buscar(numero: string): Observable<Remito> {
     return this.http.get<Remito>(`${BASE}/remitos/${encodeURIComponent(numero)}`);
   }

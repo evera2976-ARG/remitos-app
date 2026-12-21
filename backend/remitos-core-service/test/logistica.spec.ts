@@ -1,6 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { RemitosConfig } from '../src/config/remitos-config';
+import { generarEtiquetaPdf } from '../src/logistica/etiqueta-pdf.util';
 import { AndreaniAdapter } from '../src/logistica/andreani.adapter';
 import {
   LogisticaStrategy,
@@ -66,7 +67,22 @@ describe('Logística (Adapter + Strategy: OCA / Andreani)', () => {
     expect(retiroAndreani.operador).toBe('ANDREANI');
     expect(retiroAndreani.estado).toBe('SOLICITADO');
     expect(retiroAndreani.etiquetaFormato).toBe('PDF');
-    expect(retiroAndreani.etiquetaUrl).toContain('AND-R120910000025');
+    expect(retiroAndreani.etiquetaUrl).toBe('/remitos-back/remitos/R120910000025/logistica/etiqueta');
+
+    const pdf = generarEtiquetaPdf({
+      operador: 'OCA',
+      ordenRetiro: 'OR-OCA-000025',
+      numeroEnvio: 'OCA-R120910000025',
+      numeroInterno: 'R120910000025',
+      numeroProveedor: null,
+      farmacia: 'Farmacia Central',
+      localidad: 'Localidad Uno',
+      provincia: 'Buenos Aires',
+      afiliado: 'Afiliado 1001',
+      estado: 'SOLICITADO',
+      fecha: '2026-12-20',
+    });
+    expect(pdf.subarray(0, 8).toString('ascii')).toBe('%PDF-1.4');
   });
 
   it('rechaza un operador no soportado con 400 y remito inexistente con 404', async () => {

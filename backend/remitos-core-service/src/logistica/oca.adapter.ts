@@ -75,7 +75,7 @@ export class OcaAdapter implements LogisticaStrategy {
         bultos: ctx.bultos,
         pesoKg: ctx.pesoKg,
         etiquetaFormato: 'PDF',
-        etiquetaUrl: `https://www5.oca.com.ar/etiquetas-simulado/${ordenRetiro}.pdf`,
+        etiquetaUrl: `/remitos-back/remitos/${ctx.numeroInterno}/logistica/etiqueta`,
         creadoEn: new Date().toISOString(),
       };
     }

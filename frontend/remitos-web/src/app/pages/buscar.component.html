@@ -189,11 +189,13 @@
         </div>
         @if (r.logisticaOrdenRetiro) {
           <div class="logistica-acciones">
-            @if (r.logisticaEtiquetaUrl) {
-              <a class="sec enlace-etiqueta" [href]="r.logisticaEtiquetaUrl" target="_blank" rel="noopener">
-                Ver etiqueta PDF
-              </a>
-            }
+            <button
+              type="button"
+              class="sec"
+              (click)="verEtiquetaPdf(r)"
+            >
+              Ver etiqueta PDF
+            </button>
             <button
               type="button"
               class="sec"

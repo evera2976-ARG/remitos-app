@@ -7,6 +7,7 @@ import {
 import { RemitosConfig } from '../config/remitos-config';
 import { dateAIso, normalizarNumeroRemito } from '../domain';
 import { RemitosRepository } from '../remitos/remitos.repository';
+import { generarEtiquetaPdf } from './etiqueta-pdf.util';
 import {
   LOGISTICA_STRATEGIES,
   LogisticaStrategy,
@@ -91,6 +92,35 @@ export class LogisticaService {
     }
 
     return resultado;
+  }
+
+  /** Genera el PDF de la etiqueta logística del remito (requiere orden de retiro generada). */
+  async obtenerEtiquetaPdf(numero: string): Promise<{ filename: string; buffer: Buffer }> {
+    const remito = await this.buscarRemitoObligatorio(numero);
+    if (!remito.logisticaOrdenRetiro || !remito.logisticaOperador) {
+      throw new NotFoundException(
+        `El remito ${remito.numero} todavía no tiene una orden de retiro generada.`,
+      );
+    }
+
+    const buffer = generarEtiquetaPdf({
+      operador: remito.logisticaOperador,
+      ordenRetiro: remito.logisticaOrdenRetiro,
+      numeroEnvio: remito.logisticaNumeroEnvio ?? remito.logisticaOrdenRetiro,
+      numeroInterno: remito.numero,
+      numeroProveedor: remito.remitoProveedor,
+      farmacia: remito.farmacia?.nombre ?? null,
+      localidad: remito.farmacia?.localidad?.nombre ?? null,
+      provincia: remito.farmacia?.localidad?.provincia.nombre ?? null,
+      afiliado: remito.afiliado?.nombre ?? null,
+      estado: remito.logisticaEstado ?? 'SOLICITADO',
+      fecha: new Date().toISOString().slice(0, 10),
+    });
+
+    return {
+      filename: `etiqueta-${remito.logisticaOperador.toLowerCase()}-${remito.numero}.pdf`,
+      buffer,
+    };
   }
 
   private seleccionarEstrategia(operador?: string): LogisticaStrategy {

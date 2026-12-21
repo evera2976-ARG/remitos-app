@@ -1,5 +1,6 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, Param, Post, Query, Res } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiProduces, ApiTags } from '@nestjs/swagger';
+import type { Response } from 'express';
 import { Roles } from '../auth/auth.decorators';
 import { ConsultaTrackingQueryDto, CrearRetiroDto } from './logistica.dto';
 import { LogisticaService } from './logistica.service';
@@ -28,5 +29,17 @@ export class LogisticaController {
   })
   crearRetiro(@Param('numero') numero: string, @Body() dto: CrearRetiroDto) {
     return this.service.crearRetiro(numero, dto);
+  }
+
+  @Get('etiqueta')
+  @ApiProduces('application/pdf')
+  @ApiOperation({
+    summary: 'Devuelve la etiqueta de envío en formato PDF para el remito',
+  })
+  async descargarEtiqueta(@Param('numero') numero: string, @Res() res: Response) {
+    const { filename, buffer } = await this.service.obtenerEtiquetaPdf(numero);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
+    res.send(buffer);
   }
 }

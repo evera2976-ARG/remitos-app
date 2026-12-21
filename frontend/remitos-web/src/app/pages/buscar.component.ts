@@ -148,6 +148,25 @@ export class BuscarComponent {
       });
   }
 
+  /** Descarga el PDF autenticado de la etiqueta logística y lo abre en una pestaña nueva. */
+  verEtiquetaPdf(r: Remito) {
+    this.errorLogistica.set('');
+    this.api
+      .descargarEtiquetaLogistica(r.numero)
+      .pipe(
+        catchError((e) => {
+          this.errorLogistica.set(mensajeDeError(e));
+          return of(null);
+        }),
+      )
+      .subscribe((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank', 'noopener');
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      });
+  }
+
   /** Devuelve el estado ANMAT consolidado para mostrar en la cabecera de la ficha. */
   estadoAnmatFicha(r: Remito): string | null {
     const traz = this.trazabilidad();

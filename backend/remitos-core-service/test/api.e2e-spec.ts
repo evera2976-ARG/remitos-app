@@ -349,6 +349,12 @@ describe('API de remitos (e2e)', () => {
       expect(res.body.operador).toBe('ANDREANI');
       expect(res.body.estado).toBe('SOLICITADO');
       expect(res.body.etiquetaUrl).toBeTruthy();
+
+      const pdfRes = await api()
+        .get(`${API}/remitos/${numero}/logistica/etiqueta`)
+        .set(conToken(lectura))
+        .expect(200);
+      expect(pdfRes.headers['content-type']).toContain('application/pdf');
     });
 
     it('responde 400 si el operador logístico es inválido', async () => {

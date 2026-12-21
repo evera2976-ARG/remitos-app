@@ -64,7 +64,7 @@ export class AndreaniAdapter implements LogisticaStrategy {
         bultos: ctx.bultos,
         pesoKg: ctx.pesoKg,
         etiquetaFormato: 'PDF',
-        etiquetaUrl: `https://apisqa.andreani.com/v2/ordenes-de-envio/${numeroEnvio}/etiquetas-simulado.pdf`,
+        etiquetaUrl: `/remitos-back/remitos/${ctx.numeroInterno}/logistica/etiqueta`,
         creadoEn: new Date().toISOString(),
       };
     }
