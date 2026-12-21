@@ -3,6 +3,27 @@ import { ConfigService } from '@nestjs/config';
 import { crearRegexRemito } from '../domain';
 
 export type ModoAnmat = 'simulado' | 'soap';
+export type ModoLogistica = 'simulado' | 'real';
+export type OperadorLogisticoConfig = 'OCA' | 'ANDREANI';
+
+export interface LogisticaConfig {
+  modo: ModoLogistica;
+  operadorDefault: OperadorLogisticoConfig;
+  timeoutMs: number;
+  oca: {
+    wsUrl: string;
+    usuario: string;
+    password: string;
+    cuit: string;
+    operativa: string;
+  };
+  andreani: {
+    apiUrl: string;
+    usuario: string;
+    password: string;
+    contrato: string;
+  };
+}
 
 export interface AnmatConfig {
   modo: ModoAnmat;
@@ -34,6 +55,8 @@ export class RemitosConfig {
   readonly zonaHoraria: string;
   /** Parámetros de conexión al Web Service SOAP de ANMAT / PAMI (Trazamed). */
   readonly anmat: AnmatConfig;
+  /** Parámetros de integración con operadores logísticos (OCA y Andreani). */
+  readonly logistica: LogisticaConfig;
 
   constructor(config: ConfigService) {
     this.regexIntercompany = crearRegexRemito(
@@ -64,6 +87,32 @@ export class RemitosConfig {
       agenteUsuario: config.get<string>('ANMAT_AGENTE_USUARIO') ?? '',
       agentePassword: config.get<string>('ANMAT_AGENTE_PASSWORD') ?? '',
       timeoutMs: Number.isFinite(timeoutMs) && timeoutMs >= 1000 ? timeoutMs : 8000,
+    };
+
+    const modoLogistica = (config.get<string>('LOGISTICA_MODO') ?? 'simulado').trim().toLowerCase();
+    const opDefault = (config.get<string>('LOGISTICA_OPERADOR_DEFAULT') ?? 'OCA')
+      .trim()
+      .toUpperCase();
+    const logisticaTimeout = Number(config.get<string>('LOGISTICA_TIMEOUT_MS') ?? 8000);
+    this.logistica = {
+      modo: modoLogistica === 'real' ? 'real' : 'simulado',
+      operadorDefault: opDefault === 'ANDREANI' ? 'ANDREANI' : 'OCA',
+      timeoutMs: Number.isFinite(logisticaTimeout) && logisticaTimeout >= 1000 ? logisticaTimeout : 8000,
+      oca: {
+        wsUrl:
+          config.get<string>('OCA_WS_URL') ??
+          'https://webservice.oca.com.ar/ePak_Tracking/Oep_TrackEPak.asmx',
+        usuario: config.get<string>('OCA_USUARIO') ?? '',
+        password: config.get<string>('OCA_PASSWORD') ?? '',
+        cuit: config.get<string>('OCA_CUIT') ?? '',
+        operativa: config.get<string>('OCA_OPERATIVA') ?? '',
+      },
+      andreani: {
+        apiUrl: config.get<string>('ANDREANI_API_URL') ?? 'https://apisqa.andreani.com',
+        usuario: config.get<string>('ANDREANI_USUARIO') ?? '',
+        password: config.get<string>('ANDREANI_PASSWORD') ?? '',
+        contrato: config.get<string>('ANDREANI_CONTRATO') ?? '',
+      },
     };
   }
 }

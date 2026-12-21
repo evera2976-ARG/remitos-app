@@ -315,4 +315,48 @@ describe('API de remitos (e2e)', () => {
         .expect(404);
     });
   });
+
+  describe('Logística (OCA / Andreani)', () => {
+    it('consulta tracking alternando operador OCA y ANDREANI', async () => {
+      const numero = numeroTest(11);
+      const resOca = await api()
+        .get(`${API}/remitos/${numero}/logistica/tracking?operador=OCA`)
+        .set(conToken(lectura))
+        .expect(200);
+      expect(resOca.body.operador).toBe('OCA');
+
+      const resAnd = await api()
+        .get(`${API}/remitos/${numero}/logistica/tracking?operador=ANDREANI`)
+        .set(conToken(lectura))
+        .expect(200);
+      expect(resAnd.body.operador).toBe('ANDREANI');
+    });
+
+    it('permite crear retiro/etiqueta solo a ADMIN y rechaza a LECTURA con 403', async () => {
+      const numero = numeroTest(11);
+      await api()
+        .post(`${API}/remitos/${numero}/logistica/retiros`)
+        .set(conToken(lectura))
+        .send({ operador: 'ANDREANI' })
+        .expect(403);
+
+      const res = await api()
+        .post(`${API}/remitos/${numero}/logistica/retiros`)
+        .set(conToken(admin))
+        .send({ operador: 'ANDREANI', bultos: 2, pesoKg: 1.5 })
+        .expect(201);
+
+      expect(res.body.operador).toBe('ANDREANI');
+      expect(res.body.estado).toBe('SOLICITADO');
+      expect(res.body.etiquetaUrl).toBeTruthy();
+    });
+
+    it('responde 400 si el operador logístico es inválido', async () => {
+      const numero = numeroTest(11);
+      await api()
+        .get(`${API}/remitos/${numero}/logistica/tracking?operador=INVALIDO`)
+        .set(conToken(lectura))
+        .expect(400);
+    });
+  });
 });

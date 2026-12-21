@@ -138,4 +138,21 @@ export class RemitosRepository {
       orderBy: [{ fechaRemito: 'desc' }, { id: 'desc' }],
     });
   }
+
+  /** Actualiza los datos logísticos (orden de retiro, envío, etiqueta y estado) de un remito. */
+  actualizarLogistica(
+    numero: string,
+    data: {
+      logisticaOperador?: string;
+      logisticaOrdenRetiro?: string;
+      logisticaNumeroEnvio?: string;
+      logisticaEstado?: string;
+      logisticaEtiquetaUrl?: string;
+    },
+  ) {
+    return this.prisma.remito.update({
+      where: { numero },
+      data,
+    });
+  }
 }

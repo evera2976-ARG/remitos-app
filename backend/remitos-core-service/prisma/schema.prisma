@@ -131,6 +131,12 @@ model Remito {
   inconvenientes        Boolean @default(false)
   detalleInconvenientes String?
 
+  logisticaOperador    String? @map("logistica_operador") @db.VarChar(20)
+  logisticaOrdenRetiro String? @map("logistica_orden_retiro") @db.VarChar(64)
+  logisticaNumeroEnvio String? @map("logistica_numero_envio") @db.VarChar(64)
+  logisticaEstado      String? @map("logistica_estado") @db.VarChar(32)
+  logisticaEtiquetaUrl String? @map("logistica_etiqueta_url")
+
   farmaciaId Int?
   farmacia   Farmacia? @relation(fields: [farmaciaId], references: [id])
   afiliadoId Int?

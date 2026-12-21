@@ -214,6 +214,31 @@
   color: var(--suave);
 }
 
+.logistica-acciones {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sel-op {
+  padding: 6px 10px;
+  font-size: 13px;
+  border-radius: var(--r-s);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(9, 14, 26, 0.85);
+  color: var(--texto);
+}
+
+.enlace-etiqueta {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  padding: 6px 12px;
+  border-radius: var(--r-s);
+  font-size: 13px;
+}
+
 @media (max-width: 860px) {
   .historial li { grid-template-columns: 1fr; }
   .circuito li { font-size: 11px; }

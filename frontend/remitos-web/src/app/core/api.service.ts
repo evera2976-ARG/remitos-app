@@ -27,6 +27,26 @@ export class ApiService {
     );
   }
 
+  trackingLogistica(
+    numero: string,
+    operador?: import('./models').OperadorLogistico,
+  ): Observable<import('./models').ResultadoTrackingLogistico> {
+    const q = operador ? `?operador=${operador}` : '';
+    return this.http.get<import('./models').ResultadoTrackingLogistico>(
+      `${BASE}/remitos/${encodeURIComponent(numero)}/logistica/tracking${q}`,
+    );
+  }
+
+  crearRetiroLogistica(
+    numero: string,
+    body: { operador: import('./models').OperadorLogistico; bultos?: number; pesoKg?: number },
+  ): Observable<import('./models').ResultadoRetiroLogistico> {
+    return this.http.post<import('./models').ResultadoRetiroLogistico>(
+      `${BASE}/remitos/${encodeURIComponent(numero)}/logistica/retiros`,
+      body,
+    );
+  }
+
   buscar(numero: string): Observable<Remito> {
     return this.http.get<Remito>(`${BASE}/remitos/${encodeURIComponent(numero)}`);
   }

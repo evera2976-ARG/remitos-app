@@ -99,6 +99,11 @@ export class RemitoVistaModel {
   public estadoManual: string | null;
   public inconvenientes: boolean;
   public detalleInconvenientes: string | null;
+  public logisticaOperador: string | null;
+  public logisticaOrdenRetiro: string | null;
+  public logisticaNumeroEnvio: string | null;
+  public logisticaEstado: string | null;
+  public logisticaEtiquetaUrl: string | null;
   /** Solo en la respuesta de una actualización: qué campos cambiaron. */
   public cambios?: CambioCampo[];
 
@@ -135,6 +140,11 @@ export class RemitoVistaModel {
     estadoManual: string | null;
     inconvenientes: boolean;
     detalleInconvenientes: string | null;
+    logisticaOperador: string | null;
+    logisticaOrdenRetiro: string | null;
+    logisticaNumeroEnvio: string | null;
+    logisticaEstado: string | null;
+    logisticaEtiquetaUrl: string | null;
   }) {
     this.id = data.id;
     this.numero = data.numero;
@@ -168,5 +178,10 @@ export class RemitoVistaModel {
     this.estadoManual = data.estadoManual;
     this.inconvenientes = data.inconvenientes;
     this.detalleInconvenientes = data.detalleInconvenientes;
+    this.logisticaOperador = data.logisticaOperador;
+    this.logisticaOrdenRetiro = data.logisticaOrdenRetiro;
+    this.logisticaNumeroEnvio = data.logisticaNumeroEnvio;
+    this.logisticaEstado = data.logisticaEstado;
+    this.logisticaEtiquetaUrl = data.logisticaEtiquetaUrl;
   }
 }

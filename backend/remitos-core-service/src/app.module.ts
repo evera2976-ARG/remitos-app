@@ -10,6 +10,7 @@ import { HealthController } from './health.controller';
 import { PrismaModule } from './prisma/prisma.module';
 import { RemitosModule } from './remitos/remitos.module';
 import { TrazabilidadModule } from './trazabilidad/trazabilidad.module';
+import { LogisticaModule } from './logistica/logistica.module';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { TrazabilidadModule } from './trazabilidad/trazabilidad.module';
     RemitosModule,
     ConsultasModule,
     TrazabilidadModule,
+    LogisticaModule,
   ],
   controllers: [HealthController],
 })

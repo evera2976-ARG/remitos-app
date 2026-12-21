@@ -140,6 +140,11 @@ export function aVista(
     estadoManual: r.estadoManual,
     inconvenientes: r.inconvenientes,
     detalleInconvenientes: r.detalleInconvenientes,
+    logisticaOperador: r.logisticaOperador,
+    logisticaOrdenRetiro: r.logisticaOrdenRetiro,
+    logisticaNumeroEnvio: r.logisticaNumeroEnvio,
+    logisticaEstado: r.logisticaEstado,
+    logisticaEtiquetaUrl: r.logisticaEtiquetaUrl,
     medidoDesde,
     demoraDias: calcularDemoraDias(
       { estado, fechaRemito, fechaRemitoProveedor },

@@ -64,6 +64,11 @@ export interface Remito {
   detalleInconvenientes: string | null;
   demoraDias: number | null;
   duracionHabiles: number | null;
+  logisticaOperador?: OperadorLogistico | null;
+  logisticaOrdenRetiro?: string | null;
+  logisticaNumeroEnvio?: string | null;
+  logisticaEstado?: string | null;
+  logisticaEtiquetaUrl?: string | null;
 }
 
 export interface EventoAuditoria {
@@ -158,4 +163,38 @@ export interface ResultadoTrazabilidadRemito {
     sinMovimientos: number;
   };
   series: SerieTrazabilidadAnmat[];
+}
+
+export type OperadorLogistico = 'OCA' | 'ANDREANI';
+
+export interface EventoTrackingLogistico {
+  fecha: string;
+  estado: 'PENDIENTE_RETIRO' | 'EN_TRANSITO' | 'EN_SUCURSAL' | 'ENTREGADO';
+  sucursal: string;
+  descripcion: string;
+}
+
+export interface ResultadoTrackingLogistico {
+  operador: OperadorLogistico;
+  origen: 'SIMULADO' | 'OCA_WS' | 'ANDREANI_API';
+  numeroInterno: string;
+  numeroProveedor: string | null;
+  numeroEnvio: string;
+  estadoActual: string;
+  consultadoEn: string;
+  eventos: EventoTrackingLogistico[];
+}
+
+export interface ResultadoRetiroLogistico {
+  operador: OperadorLogistico;
+  origen: 'SIMULADO' | 'OCA_WS' | 'ANDREANI_API';
+  numeroInterno: string;
+  ordenRetiro: string;
+  numeroEnvio: string;
+  estado: 'SOLICITADO';
+  bultos: number;
+  pesoKg: number;
+  etiquetaFormato: 'PDF' | 'ZPL';
+  etiquetaUrl: string;
+  creadoEn: string;
 }

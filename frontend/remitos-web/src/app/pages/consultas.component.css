@@ -99,3 +99,34 @@
   .filtros .texto { grid-column: auto; }
   .tops { grid-template-columns: 1fr; }
 }
+
+.celda-tracking { white-space: nowrap; }
+
+.tracking-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sel-op {
+  padding: 4px 6px;
+  font-size: 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(9, 14, 26, 0.85);
+  color: var(--texto);
+}
+
+.btn-mini {
+  padding: 4px 9px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 6px;
+  border: 1px solid rgba(59, 130, 246, 0.4);
+  background: rgba(59, 130, 246, 0.14);
+  color: #93c5fd;
+  cursor: pointer;
+}
+
+.btn-mini:hover:not(:disabled) { background: rgba(59, 130, 246, 0.28); }
+.btn-mini:disabled { opacity: 0.55; cursor: wait; }

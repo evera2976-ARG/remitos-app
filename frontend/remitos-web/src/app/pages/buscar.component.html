@@ -38,6 +38,12 @@
           ANMAT: {{ anmatEst === 'SIN_SERIES' ? 'Sin series' : anmatEst }}
         </span>
       }
+      <span
+        class="badge"
+        [attr.data-tono]="r.logisticaEstado === 'ENTREGADO' ? 'ok' : r.logisticaOrdenRetiro ? 'warn' : 'muted'"
+      >
+        Tracking: {{ r.logisticaOrdenRetiro ? (r.logisticaOperador + ' · ' + (r.logisticaEstado ?? 'SOLICITADO')) : 'Sin gestión' }}
+      </span>
     </div>
 
     <section class="panel">
@@ -167,6 +173,80 @@
               </table>
             </div>
           }
+        </div>
+      }
+
+      <div class="trazabilidad-barra">
+        <div>
+          <strong>Tracking y Logística (OCA / Andreani)</strong>
+          <span class="subtitulo">
+            @if (r.logisticaOrdenRetiro) {
+              Orden {{ r.logisticaOrdenRetiro }} · Envío {{ r.logisticaNumeroEnvio }}
+            } @else {
+              Sin gestiones logísticas registradas para este remito
+            }
+          </span>
+        </div>
+        @if (r.logisticaOrdenRetiro) {
+          <div class="logistica-acciones">
+            @if (r.logisticaEtiquetaUrl) {
+              <a class="sec enlace-etiqueta" [href]="r.logisticaEtiquetaUrl" target="_blank" rel="noopener">
+                Ver etiqueta PDF
+              </a>
+            }
+            <button
+              type="button"
+              class="sec"
+              [disabled]="cargandoTracking()"
+              (click)="consultarTrackingLogistica(r)"
+            >
+              {{ cargandoTracking() ? 'Actualizando tracking...' : 'Actualizar tracking' }}
+            </button>
+          </div>
+        } @else if (auth.esAdmin()) {
+          <div class="logistica-acciones">
+            <select
+              class="sel-op"
+              [ngModel]="operadorLogistica()"
+              (ngModelChange)="operadorLogistica.set($event)"
+            >
+              <option value="OCA">OCA</option>
+              <option value="ANDREANI">Andreani</option>
+            </select>
+            <button
+              type="button"
+              class="sec"
+              [disabled]="generandoRetiro()"
+              (click)="generarRetiroLogistica(r)"
+            >
+              {{ generandoRetiro() ? 'Generando orden...' : 'Generar orden de retiro' }}
+            </button>
+          </div>
+        }
+      </div>
+
+      @if (errorLogistica()) {
+        <p class="alerta error">{{ errorLogistica() }}</p>
+      }
+
+      @if (tracking(); as trk) {
+        <div class="trazabilidad-panel">
+          <div class="trazabilidad-resumen">
+            <span class="badge" [class.ok]="trk.estadoActual === 'ENTREGADO'">
+              Tracking: {{ trk.operador }} · {{ trk.estadoActual }}
+            </span>
+            <span>Envío: <code>{{ trk.numeroEnvio }}</code></span>
+            <span>Origen: <strong>{{ trk.origen }}</strong></span>
+          </div>
+          <ul class="movs-lista">
+            @for (ev of trk.eventos; track ev.fecha + ev.estado) {
+              <li>
+                <strong>{{ ev.estado }}</strong> · {{ ev.descripcion }}
+                <span>({{ ev.fecha }})</span>
+                <span class="gln-detalle">{{ ev.sucursal }}</span>
+              </li>
+            }
+          </ul>
         </div>
       }
     </section>

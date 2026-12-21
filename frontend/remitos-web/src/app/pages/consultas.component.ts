@@ -1,10 +1,12 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
+import { catchError, finalize, of } from 'rxjs';
 import { ApiService, mensajeDeError } from '../core/api.service';
+import { AuthService } from '../core/auth.service';
 import { ESTADOS, ESTADOS_GENERALES } from '../core/constantes';
 import { exportarRemitosCsv } from '../core/csv.utils';
-import { ConsultaRespuesta, ObraSocial } from '../core/models';
+import { ConsultaRespuesta, ObraSocial, OperadorLogistico, Remito } from '../core/models';
 import { TonoPipe } from '../core/ui';
 
 const FILTROS_INICIALES = {
@@ -32,6 +34,7 @@ const FILTROS_INICIALES = {
 export class ConsultasComponent implements OnInit {
   private readonly api = inject(ApiService);
   private readonly route = inject(ActivatedRoute);
+  readonly auth = inject(AuthService);
 
   estados = ESTADOS;
   generales = ESTADOS_GENERALES;
@@ -39,6 +42,8 @@ export class ConsultasComponent implements OnInit {
   f = { ...FILTROS_INICIALES };
   res = signal<ConsultaRespuesta | null>(null);
   error = signal('');
+  operadoresFila: Record<string, OperadorLogistico> = {};
+  procesandoLogistica = signal<string | null>(null);
 
   ngOnInit() {
     this.api.obrasSociales().subscribe({
@@ -72,5 +77,65 @@ export class ConsultasComponent implements OnInit {
   /** Delega la generación y descarga segura del CSV al utilitario puro `csv.utils.ts`. */
   descargarCsv() {
     exportarRemitosCsv(this.res()?.items ?? []);
+  }
+
+  operadorDe(numero: string): OperadorLogistico {
+    return this.operadoresFila[numero] ?? 'OCA';
+  }
+
+  generarRetiro(item: Remito) {
+    const operador = this.operadorDe(item.numero);
+    this.error.set('');
+    this.procesandoLogistica.set(item.numero);
+    this.api
+      .crearRetiroLogistica(item.numero, { operador })
+      .pipe(
+        catchError((e) => {
+          this.error.set(mensajeDeError(e));
+          return of(null);
+        }),
+        finalize(() => this.procesandoLogistica.set(null)),
+      )
+      .subscribe((retiro) => {
+        if (!retiro) return;
+        this.actualizarFilaLogistica(item.numero, {
+          logisticaOperador: retiro.operador,
+          logisticaOrdenRetiro: retiro.ordenRetiro,
+          logisticaNumeroEnvio: retiro.numeroEnvio,
+          logisticaEstado: retiro.estado,
+          logisticaEtiquetaUrl: retiro.etiquetaUrl,
+        });
+      });
+  }
+
+  refrescarTracking(item: Remito) {
+    this.error.set('');
+    this.procesandoLogistica.set(item.numero);
+    this.api
+      .trackingLogistica(item.numero, item.logisticaOperador ?? undefined)
+      .pipe(
+        catchError((e) => {
+          this.error.set(mensajeDeError(e));
+          return of(null);
+        }),
+        finalize(() => this.procesandoLogistica.set(null)),
+      )
+      .subscribe((track) => {
+        if (!track) return;
+        this.actualizarFilaLogistica(item.numero, {
+          logisticaOperador: track.operador,
+          logisticaNumeroEnvio: track.numeroEnvio,
+          logisticaEstado: track.estadoActual,
+        });
+      });
+  }
+
+  private actualizarFilaLogistica(numero: string, parche: Partial<Remito>) {
+    const actual = this.res();
+    if (!actual) return;
+    this.res.set({
+      ...actual,
+      items: actual.items.map((it) => (it.numero === numero ? { ...it, ...parche } : it)),
+    });
   }
 }

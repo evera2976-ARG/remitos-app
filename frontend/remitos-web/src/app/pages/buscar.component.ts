@@ -5,7 +5,13 @@ import { catchError, finalize, of } from 'rxjs';
 import { ApiService, mensajeDeError } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { CAMPOS } from '../core/constantes';
-import { EventoAuditoria, Remito, ResultadoTrazabilidadRemito } from '../core/models';
+import {
+  EventoAuditoria,
+  OperadorLogistico,
+  Remito,
+  ResultadoTrackingLogistico,
+  ResultadoTrazabilidadRemito,
+} from '../core/models';
 import {
   completarRemito,
   esRemitoProveedorValidoOpcional,
@@ -40,6 +46,11 @@ export class BuscarComponent {
   trazabilidad = signal<ResultadoTrazabilidadRemito | null>(null);
   cargandoTrazabilidad = signal(false);
   errorTrazabilidad = signal('');
+  operadorLogistica = signal<OperadorLogistico>('OCA');
+  tracking = signal<ResultadoTrackingLogistico | null>(null);
+  cargandoTracking = signal(false);
+  generandoRetiro = signal(false);
+  errorLogistica = signal('');
 
   buscar() {
     this.error.set('');
@@ -86,6 +97,55 @@ export class BuscarComponent {
 
   expandirCampo(clave: string) {
     expandirCampoFormulario(this.form, clave);
+  }
+
+  /** Consulta en tiempo real el tracking del envío en el operador seleccionado (OCA o Andreani). */
+  consultarTrackingLogistica(r: Remito) {
+    this.cargandoTracking.set(true);
+    this.errorLogistica.set('');
+    this.api
+      .trackingLogistica(r.numero, r.logisticaOperador ?? this.operadorLogistica())
+      .pipe(
+        catchError((e) => {
+          this.errorLogistica.set(mensajeDeError(e));
+          return of(null);
+        }),
+        finalize(() => this.cargandoTracking.set(false)),
+      )
+      .subscribe((res) => {
+        if (!res) return;
+        this.tracking.set(res);
+        this.remito.set({ ...r, logisticaEstado: res.estadoActual, logisticaNumeroEnvio: res.numeroEnvio });
+      });
+  }
+
+  /** Genera una orden de retiro y etiqueta en OCA o Andreani para el remito actual. */
+  generarRetiroLogistica(r: Remito) {
+    const operador = this.operadorLogistica();
+    this.generandoRetiro.set(true);
+    this.errorLogistica.set('');
+    this.api
+      .crearRetiroLogistica(r.numero, { operador })
+      .pipe(
+        catchError((e) => {
+          this.errorLogistica.set(mensajeDeError(e));
+          return of(null);
+        }),
+        finalize(() => this.generandoRetiro.set(false)),
+      )
+      .subscribe((retiro) => {
+        if (!retiro) return;
+        const actualizado: Remito = {
+          ...r,
+          logisticaOperador: retiro.operador,
+          logisticaOrdenRetiro: retiro.ordenRetiro,
+          logisticaNumeroEnvio: retiro.numeroEnvio,
+          logisticaEstado: retiro.estado,
+          logisticaEtiquetaUrl: retiro.etiquetaUrl,
+        };
+        this.remito.set(actualizado);
+        this.consultarTrackingLogistica(actualizado);
+      });
   }
 
   /** Devuelve el estado ANMAT consolidado para mostrar en la cabecera de la ficha. */
@@ -138,6 +198,9 @@ export class BuscarComponent {
   private cargar(r: Remito) {
     this.trazabilidad.set(null);
     this.errorTrazabilidad.set('');
+    this.tracking.set(null);
+    this.errorLogistica.set('');
+    this.operadorLogistica.set(r.logisticaOperador ?? 'OCA');
     this.api.historial(r.numero).subscribe({
       next: (h) => this.historial.set(h),
       error: () => this.historial.set([]),
@@ -145,6 +208,9 @@ export class BuscarComponent {
     this.remito.set(r);
     if (r.items.some((it) => Boolean(it.serieTrazabilidad?.trim()))) {
       this.consultarTrazabilidad(r);
+    }
+    if (r.logisticaOrdenRetiro) {
+      this.consultarTrackingLogistica(r);
     }
     this.original = {};
     this.form = {};
