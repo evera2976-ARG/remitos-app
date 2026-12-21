@@ -1,34 +1,56 @@
-<div class="shell" [class.sin-sesion]="!auth.usuario()">
+<div class="shell" [class.sin-sesion]="!auth.usuario() || sidebarOculto()" [class.sidebar-oculto]="sidebarOculto()">
   @if (auth.usuario(); as u) {
-    <aside class="riel">
-      <a routerLink="/" class="marca">
-        <span class="marca-logo">R</span>
-        <span class="marca-nombre">Remitos</span>
-      </a>
-      <nav class="nav" aria-label="Principal">
-        <a routerLink="/buscar" routerLinkActive="activo">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          Buscar / actualizar
-        </a>
-        @if (auth.esAdmin()) {
-          <a routerLink="/nuevo" routerLinkActive="activo">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-            Cargar remito
+    @if (!sidebarOculto()) {
+      <aside class="riel">
+        <div class="riel-cab">
+          <a routerLink="/" class="marca">
+            <span class="marca-logo">R</span>
+            <span class="marca-nombre">Remitos</span>
           </a>
-        }
-        <a routerLink="/consultas" routerLinkActive="activo">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
-          Consultas
-        </a>
-      </nav>
-      <div class="usuario">
-        <div class="usuario-datos">
-          <b>{{ u.nombre }}</b>
-          <span>{{ u.rol === 'ADMIN' ? 'Administrador' : 'Solo lectura' }}</span>
+          <button
+            type="button"
+            class="btn-toggle-riel"
+            title="Ocultar barra lateral"
+            aria-label="Ocultar barra lateral"
+            (click)="toggleSidebar()"
+          >
+            «
+          </button>
         </div>
-        <button class="btn suave" (click)="auth.logout()">Salir</button>
-      </div>
-    </aside>
+        <nav class="nav" aria-label="Principal">
+          <a routerLink="/buscar" routerLinkActive="activo">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            Buscar / actualizar
+          </a>
+          @if (auth.esAdmin()) {
+            <a routerLink="/nuevo" routerLinkActive="activo">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              Cargar remito
+            </a>
+          }
+          <a routerLink="/consultas" routerLinkActive="activo">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+            Consultas
+          </a>
+        </nav>
+        <div class="usuario">
+          <div class="usuario-datos">
+            <b>{{ u.nombre }}</b>
+            <span>{{ u.rol === 'ADMIN' ? 'Administrador' : 'Solo lectura' }}</span>
+          </div>
+          <button class="btn suave" (click)="auth.logout()">Salir</button>
+        </div>
+      </aside>
+    } @else {
+      <button
+        type="button"
+        class="btn-abrir-riel"
+        title="Mostrar barra lateral"
+        (click)="toggleSidebar()"
+      >
+        ☰ Menú
+      </button>
+    }
   }
   <main class="contenido"><router-outlet /></main>
 </div>

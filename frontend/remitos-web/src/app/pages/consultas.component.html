@@ -4,12 +4,6 @@
 </div>
 
 <div class="filtros">
-  <label>Estado
-    <select [(ngModel)]="f.estado" (change)="consultar()">
-      <option value="">Todos</option>
-      @for (e of estados; track e) { <option [value]="e">{{ e }}</option> }
-    </select>
-  </label>
   <label>Estado general
     <select [(ngModel)]="f.estadoGeneral" (change)="consultar()">
       <option value="">Todos</option>
@@ -36,25 +30,6 @@
       @for (o of obrasSociales(); track o.id) { <option [value]="o.id">{{ o.nombre }}</option> }
     </select>
   </label>
-  <label>Medido desde
-    <select [(ngModel)]="f.medidoDesde" (change)="consultar()">
-      <option value="">Todos</option>
-      <option value="R1213">Remito proveedor (R1213)</option>
-      <option value="R1209">Remito intercompany (R1209)</option>
-    </select>
-  </label>
-  <label>Farmacia
-    <input [(ngModel)]="f.farmacia" placeholder="Nombre de farmacia…" (keyup.enter)="consultar()" />
-  </label>
-  <label>Remito interno (R1209)
-    <input [(ngModel)]="f.remito" placeholder="Ej. 25 o R1209-10000025" (keyup.enter)="consultar()" />
-  </label>
-  <label>Remito proveedor (R1213)
-    <input [(ngModel)]="f.remitoProveedor" placeholder="Ej. 25 o R1213-00000025" (keyup.enter)="consultar()" />
-  </label>
-  <label>Número de serie
-    <input [(ngModel)]="f.numeroSerie" placeholder="N° de serie…" (keyup.enter)="consultar()" />
-  </label>
   <label>Orden
     <select [(ngModel)]="f.orden" (change)="consultar()">
       <option value="reciente">Más recientes</option>
@@ -63,7 +38,7 @@
     </select>
   </label>
   <label class="texto">Buscar texto
-    <input [(ngModel)]="f.texto" placeholder="Remito, afiliado, OC, serie, SKU, farmacia u obs…" (keyup.enter)="consultar()" />
+    <input [(ngModel)]="f.texto" placeholder="Remito R1209/R1213, afiliado, OC, serie, SKU o farmacia…" (keyup.enter)="consultar()" />
   </label>
 </div>
 

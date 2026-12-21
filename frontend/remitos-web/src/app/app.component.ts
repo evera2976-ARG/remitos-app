@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth.service';
 
@@ -11,4 +11,9 @@ import { AuthService } from './core/auth.service';
 })
 export class AppComponent {
   readonly auth = inject(AuthService);
+  sidebarOculto = signal(false);
+
+  toggleSidebar() {
+    this.sidebarOculto.update((v) => !v);
+  }
 }

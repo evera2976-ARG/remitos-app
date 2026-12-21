@@ -6,6 +6,44 @@
 
 .shell.sin-sesion { grid-template-columns: minmax(0, 1fr); }
 
+.riel-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.btn-toggle-riel {
+  padding: 4px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--linea-suave);
+  background: transparent;
+  color: var(--suave);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.btn-toggle-riel:hover { background: var(--superficie); color: var(--texto); }
+
+.btn-abrir-riel {
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  z-index: 40;
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(9, 14, 26, 0.9);
+  color: var(--texto);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+}
+
+.btn-abrir-riel:hover { border-color: var(--accion); }
+
 .riel {
   display: flex;
   flex-direction: column;
@@ -66,6 +104,7 @@
 .contenido { padding: 32px clamp(16px, 4vw, 48px) 64px; max-width: 1260px; width: 100%; margin: 0 auto; }
 
 .sin-sesion .contenido { margin: 0 auto; }
+.sidebar-oculto .contenido { max-width: none; padding-top: 52px; }
 
 @media (max-width: 860px) {
   .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
