@@ -135,12 +135,12 @@ export class RemitosConfig {
     };
 
     const modoIa = (config.get<string>('IA_MODO') ?? 'simulado').trim().toLowerCase();
-    const iaTimeout = Number(config.get<string>('IA_TIMEOUT_MS') ?? 12000);
+    const iaTimeout = Number(config.get<string>('IA_TIMEOUT_MS') ?? 25000);
     this.ia = {
       modo: modoIa === 'gemini' ? 'gemini' : 'simulado',
       geminiApiKey: config.get<string>('GEMINI_API_KEY') ?? '',
       geminiModel: config.get<string>('GEMINI_MODEL') ?? 'gemini-3.8-flash',
-      timeoutMs: Number.isFinite(iaTimeout) && iaTimeout >= 1000 ? iaTimeout : 12000,
+      timeoutMs: Number.isFinite(iaTimeout) && iaTimeout >= 1000 ? iaTimeout : 25000,
     };
 
     const modoNotif = (config.get<string>('NOTIFICACION_MODO') ?? 'simulado')

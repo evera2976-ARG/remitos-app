@@ -154,12 +154,27 @@ Datos: detalle="${entrada.detalleInconvenientes ?? ''}", obs="${entrada.obsRed ?
     const data = (await res.json()) as {
       models?: Array<{ name?: string; supportedGenerationMethods?: string[] }>;
     };
-    const candidatos = (data.models ?? []).filter(
-      (m) =>
-        m.name &&
-        m.supportedGenerationMethods?.includes('generateContent') &&
-        m.name.toLowerCase().includes('flash'),
-    );
-    return candidatos[0]?.name?.replace(/^models\//, '') ?? null;
+    const candidatos = (data.models ?? [])
+      .map((m) => ({
+        name: m.name?.replace(/^models\//, '') ?? '',
+        methods: m.supportedGenerationMethods ?? [],
+      }))
+      .filter((m) => {
+        const n = m.name.toLowerCase();
+        return (
+          n.includes('flash') &&
+          !n.includes('image') &&
+          !n.includes('audio') &&
+          !n.includes('tts') &&
+          !n.includes('thinking') &&
+          m.methods.includes('generateContent')
+        );
+      });
+    // Preferimos flash-lite o el flash estándar más reciente para respuestas rápidas en JSON.
+    const preferido =
+      candidatos.find((m) => m.name.toLowerCase().includes('flash-lite')) ??
+      candidatos[candidatos.length - 1] ??
+      candidatos[0];
+    return preferido?.name ?? null;
   }
 }
