@@ -21,7 +21,7 @@ export interface ResultadoNotificacion {
   enviado: true;
   canal: CanalNotificacion;
   destinatario: string;
-  origen: 'SIMULADO' | 'WHATSAPP_CLOUD' | 'RESEND' | 'WEBHOOK';
+  origen: 'SIMULADO' | 'WHATSAPP_CLOUD' | 'TWILIO' | 'RESEND' | 'WEBHOOK';
   referencia: string;
 }
 
@@ -56,9 +56,23 @@ export class WebhookNotificacionAdapter implements NotificacionProvider {
 
   async enviar(msg: MensajeNotificacion): Promise<ResultadoNotificacion> {
     if (msg.canal === 'WHATSAPP') {
-      const { whatsappPhoneNumberId, whatsappAccessToken, whatsappWebhookUrl } =
-        this.config.notificacion;
+      const {
+        twilioAccountSid,
+        twilioAuthToken,
+        twilioWhatsappFrom,
+        whatsappPhoneNumberId,
+        whatsappAccessToken,
+        whatsappWebhookUrl,
+      } = this.config.notificacion;
 
+      if (twilioAccountSid && twilioAuthToken) {
+        return this.enviarTwilioWhatsApp(
+          msg,
+          twilioAccountSid,
+          twilioAuthToken,
+          twilioWhatsappFrom,
+        );
+      }
       if (whatsappPhoneNumberId && whatsappAccessToken) {
         return this.enviarWhatsAppCloud(msg, whatsappPhoneNumberId, whatsappAccessToken);
       }
@@ -66,7 +80,7 @@ export class WebhookNotificacionAdapter implements NotificacionProvider {
         return this.enviarWebhook(msg, whatsappWebhookUrl);
       }
       throw new ServiceUnavailableException(
-        'Faltan credenciales de WhatsApp: configurá WHATSAPP_PHONE_NUMBER_ID + WHATSAPP_ACCESS_TOKEN (Meta Cloud API) o NOTIFICACION_WHATSAPP_WEBHOOK_URL.',
+        'Faltan credenciales de WhatsApp: configurá TWILIO_ACCOUNT_SID + TWILIO_AUTH_TOKEN, o WHATSAPP_PHONE_NUMBER_ID + WHATSAPP_ACCESS_TOKEN, o NOTIFICACION_WHATSAPP_WEBHOOK_URL.',
       );
     }
 
@@ -80,6 +94,53 @@ export class WebhookNotificacionAdapter implements NotificacionProvider {
     throw new ServiceUnavailableException(
       'Faltan credenciales de Email: configurá RESEND_API_KEY o NOTIFICACION_EMAIL_WEBHOOK_URL.',
     );
+  }
+
+  private async enviarTwilioWhatsApp(
+    msg: MensajeNotificacion,
+    accountSid: string,
+    authToken: string,
+    from: string,
+  ): Promise<ResultadoNotificacion> {
+    const digitos = msg.destinatario.replace(/\D/g, '');
+    const to = `whatsapp:+${digitos}`;
+    const url = `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(accountSid)}/Messages.json`;
+    const auth = Buffer.from(`${accountSid}:${authToken}`).toString('base64');
+    const form = new URLSearchParams({
+      From: from.startsWith('whatsapp:') ? from : `whatsapp:${from}`,
+      To: to,
+      Body: msg.cuerpo,
+    });
+
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          Authorization: `Basic ${auth}`,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: form.toString(),
+      });
+      if (!res.ok) {
+        const detalle = await res.text().catch(() => '');
+        throw new BadGatewayException(
+          `Twilio WhatsApp respondió HTTP ${res.status}${detalle ? `: ${detalle.slice(0, 180)}` : ''}.`,
+        );
+      }
+      const data = (await res.json()) as { sid?: string };
+      return {
+        enviado: true,
+        canal: 'WHATSAPP',
+        destinatario: msg.destinatario,
+        origen: 'TWILIO',
+        referencia: data.sid ?? `TW-${Date.now()}`,
+      };
+    } catch (error) {
+      if (error instanceof BadGatewayException) throw error;
+      throw new ServiceUnavailableException(
+        `No se pudo enviar mediante Twilio WhatsApp: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
   }
 
   private async enviarWhatsAppCloud(

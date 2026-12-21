@@ -239,5 +239,33 @@ describe('Módulo IA y Agente de Retiro', () => {
       expect(res.origen).toBe('RESEND');
       expect(res.referencia).toBe('email_123');
     });
+
+    it('envía WhatsApp por Twilio API cuando TWILIO_ACCOUNT_SID y AUTH_TOKEN están configurados', async () => {
+      const config = new RemitosConfig({
+        get: (k: string) =>
+          ({
+            NOTIFICACION_MODO: 'real',
+            TWILIO_ACCOUNT_SID: 'AC123',
+            TWILIO_AUTH_TOKEN: 'tok-twilio',
+            TWILIO_WHATSAPP_FROM: 'whatsapp:+14155238886',
+          })[k],
+      } as unknown as ConfigService);
+
+      global.fetch = jest.fn(async () => ({
+        ok: true,
+        status: 201,
+        json: async () => ({ sid: 'SM123' }),
+      }) as Response);
+
+      const adapter = new WebhookNotificacionAdapter(config);
+      const res = await adapter.enviar({
+        canal: 'WHATSAPP',
+        destinatario: '+5491124066973',
+        asunto: 'Retiro',
+        cuerpo: 'Hola farmacia',
+      });
+      expect(res.origen).toBe('TWILIO');
+      expect(res.referencia).toBe('SM123');
+    });
   });
 });
