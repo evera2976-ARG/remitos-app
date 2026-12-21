@@ -6,6 +6,8 @@ import { ApiService, mensajeDeError } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { CAMPOS } from '../core/constantes';
 import {
+  ClasificacionInconvenienteIa,
+  EstadoAgenteRetiro,
   EventoAuditoria,
   OperadorLogistico,
   Remito,
@@ -51,6 +53,13 @@ export class BuscarComponent {
   cargandoTracking = signal(false);
   generandoRetiro = signal(false);
   errorLogistica = signal('');
+  clasificacionIa = signal<ClasificacionInconvenienteIa | null>(null);
+  clasificandoIa = signal(false);
+  estadoAgente = signal<EstadoAgenteRetiro | null>(null);
+  canalAgente = signal<'WHATSAPP' | 'EMAIL'>('WHATSAPP');
+  destinatarioAgente = '';
+  procesandoAgente = signal(false);
+  errorAgente = signal('');
 
   buscar() {
     this.error.set('');
@@ -142,6 +151,82 @@ export class BuscarComponent {
           logisticaNumeroEnvio: retiro.numeroEnvio,
           logisticaEstado: retiro.estado,
           logisticaEtiquetaUrl: retiro.etiquetaUrl,
+        };
+        this.remito.set(actualizado);
+        this.consultarTrackingLogistica(actualizado);
+      });
+  }
+
+  /** Clasifica el inconveniente/observación del remito con IA y sugiere acción operativa. */
+  clasificarInconveniente(r: Remito) {
+    this.clasificandoIa.set(true);
+    this.api
+      .clasificarInconvenienteIa({
+        numero: r.numero,
+        detalleInconvenientes: r.detalleInconvenientes ?? undefined,
+        obsRed: r.obsRed ?? undefined,
+      })
+      .pipe(
+        catchError(() => of(null)),
+        finalize(() => this.clasificandoIa.set(false)),
+      )
+      .subscribe((res) => {
+        if (res) this.clasificacionIa.set(res);
+      });
+  }
+
+  /** Envía mensaje por WhatsApp o Email a la farmacia para coordinar retiro documental. */
+  contactarFarmaciaAgente(r: Remito) {
+    this.procesandoAgente.set(true);
+    this.errorAgente.set('');
+    this.api
+      .contactarFarmaciaAgente(r.numero, {
+        canal: this.canalAgente(),
+        destinatario: this.destinatarioAgente.trim() || undefined,
+        operadorLogistico: this.operadorLogistica(),
+      })
+      .pipe(
+        catchError((e) => {
+          this.errorAgente.set(mensajeDeError(e));
+          return of(null);
+        }),
+        finalize(() => this.procesandoAgente.set(false)),
+      )
+      .subscribe((res) => {
+        if (!res) return;
+        this.estadoAgente.update((actual) =>
+          actual ? { ...actual, coordinacion: res.coordinacion } : actual,
+        );
+      });
+  }
+
+  /** Confirma la respuesta de la farmacia, genera la orden de retiro y envía la etiqueta. */
+  confirmarFarmaciaAgente(r: Remito) {
+    this.procesandoAgente.set(true);
+    this.errorAgente.set('');
+    this.api
+      .confirmarAgenteRetiro(r.numero, {
+        operadorLogistico: this.operadorLogistica(),
+      })
+      .pipe(
+        catchError((e) => {
+          this.errorAgente.set(mensajeDeError(e));
+          return of(null);
+        }),
+        finalize(() => this.procesandoAgente.set(false)),
+      )
+      .subscribe((res) => {
+        if (!res) return;
+        this.estadoAgente.update((actual) =>
+          actual ? { ...actual, coordinacion: res.coordinacion } : actual,
+        );
+        const actualizado: Remito = {
+          ...r,
+          logisticaOperador: res.retiro.operador,
+          logisticaOrdenRetiro: res.retiro.ordenRetiro,
+          logisticaNumeroEnvio: res.retiro.numeroEnvio,
+          logisticaEstado: res.retiro.estado,
+          logisticaEtiquetaUrl: res.retiro.etiquetaUrl,
         };
         this.remito.set(actualizado);
         this.consultarTrackingLogistica(actualizado);
@@ -252,10 +337,18 @@ export class BuscarComponent {
     this.errorTrazabilidad.set('');
     this.tracking.set(null);
     this.errorLogistica.set('');
+    this.clasificacionIa.set(null);
+    this.estadoAgente.set(null);
+    this.errorAgente.set('');
+    this.destinatarioAgente = r.telefono ?? '';
     this.operadorLogistica.set(r.logisticaOperador ?? 'OCA');
     this.api.historial(r.numero).subscribe({
       next: (h) => this.historial.set(h),
       error: () => this.historial.set([]),
+    });
+    this.api.estadoAgenteRetiro(r.numero).subscribe({
+      next: (est) => this.estadoAgente.set(est),
+      error: () => this.estadoAgente.set(null),
     });
     this.remito.set(r);
     if (r.items.some((it) => Boolean(it.serieTrazabilidad?.trim()))) {

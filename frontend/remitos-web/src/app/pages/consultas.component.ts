@@ -44,6 +44,9 @@ export class ConsultasComponent implements OnInit {
   error = signal('');
   operadoresFila: Record<string, OperadorLogistico> = {};
   procesandoLogistica = signal<string | null>(null);
+  preguntaIa = '';
+  interpretacionIa = signal('');
+  consultandoIa = signal(false);
 
   ngOnInit() {
     this.api.obrasSociales().subscribe({
@@ -71,7 +74,39 @@ export class ConsultasComponent implements OnInit {
 
   limpiar() {
     this.f = { ...FILTROS_INICIALES };
+    this.preguntaIa = '';
+    this.interpretacionIa.set('');
     this.consultar();
+  }
+
+  /** Traduce una consulta en lenguaje natural a filtros de búsqueda usando el módulo IA. */
+  preguntarIa() {
+    const q = this.preguntaIa.trim();
+    if (!q) return;
+    this.consultandoIa.set(true);
+    this.error.set('');
+    this.api
+      .interpretarConsultaIa(q)
+      .pipe(
+        catchError((e) => {
+          this.error.set(mensajeDeError(e));
+          return of(null);
+        }),
+        finalize(() => this.consultandoIa.set(false)),
+      )
+      .subscribe((res) => {
+        if (!res) return;
+        this.f = {
+          ...FILTROS_INICIALES,
+          estadoGeneral: res.filtros.estadoGeneral ?? '',
+          situacion: res.filtros.situacion ?? '',
+          inconvenientes: res.filtros.inconvenientes ?? '',
+          orden: res.filtros.orden ?? 'reciente',
+          texto: res.filtros.texto ?? '',
+        };
+        this.interpretacionIa.set(`${res.interpretacion} (${res.origen})`);
+        this.consultar();
+      });
   }
 
   /** Delega la generación y descarga segura del CSV al utilitario puro `csv.utils.ts`. */

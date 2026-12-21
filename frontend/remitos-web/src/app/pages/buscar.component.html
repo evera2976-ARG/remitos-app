@@ -261,6 +261,103 @@
           </ul>
         </div>
       }
+
+      <div class="trazabilidad-barra">
+        <div>
+          <strong>Asistente IA de inconvenientes</strong>
+          <span class="subtitulo">Clasifica el motivo y sugiere el siguiente paso operativo</span>
+        </div>
+        <button
+          type="button"
+          class="sec"
+          [disabled]="clasificandoIa()"
+          (click)="clasificarInconveniente(r)"
+        >
+          {{ clasificandoIa() ? 'Analizando con IA...' : 'Analizar con IA' }}
+        </button>
+      </div>
+
+      @if (clasificacionIa(); as ia) {
+        <div class="trazabilidad-panel">
+          <div class="trazabilidad-resumen">
+            <span class="badge" [attr.data-tono]="ia.severidad === 'ALTA' ? 'danger' : ia.severidad === 'MEDIA' ? 'warn' : 'ok'">
+              {{ ia.categoria }} · Severidad {{ ia.severidad }}
+            </span>
+            <span>Origen: <strong>{{ ia.origen }}</strong></span>
+          </div>
+          <p style="font-size:13px"><strong>Diagnóstico:</strong> {{ ia.resumen }}</p>
+          <p style="font-size:13px"><strong>Acción sugerida:</strong> {{ ia.accionSugerida }}</p>
+        </div>
+      }
+
+      <div class="trazabilidad-barra">
+        <div>
+          <strong>Agente de coordinación con farmacia (WhatsApp / Email)</strong>
+          <span class="subtitulo">
+            @if (estadoAgente()?.dispensadoAPaciente) {
+              Remito dispensado al paciente · Listo para coordinar retiro documental
+            } @else {
+              Disponible cuando el remito registre dispensa o entrega al paciente
+            }
+          </span>
+        </div>
+        @if (auth.esAdmin() && estadoAgente()?.dispensadoAPaciente) {
+          <div class="logistica-acciones">
+            @if (!estadoAgente()?.coordinacion || estadoAgente()?.coordinacion?.estado !== 'ORDEN_ENVIADA') {
+              <select
+                class="sel-op"
+                [ngModel]="canalAgente()"
+                (ngModelChange)="canalAgente.set($event)"
+              >
+                <option value="WHATSAPP">WhatsApp</option>
+                <option value="EMAIL">Email</option>
+              </select>
+              <input
+                class="sel-op"
+                [(ngModel)]="destinatarioAgente"
+                placeholder="Teléfono o email farmacia..."
+              />
+              <button
+                type="button"
+                class="sec"
+                [disabled]="procesandoAgente()"
+                (click)="contactarFarmaciaAgente(r)"
+              >
+                {{ procesandoAgente() ? 'Enviando...' : 'Contactar farmacia' }}
+              </button>
+              @if (estadoAgente()?.coordinacion?.estado === 'CONTACTADA') {
+                <button
+                  type="button"
+                  class="sec"
+                  [disabled]="procesandoAgente()"
+                  (click)="confirmarFarmaciaAgente(r)"
+                >
+                  Confirmar y generar retiro
+                </button>
+              }
+            }
+          </div>
+        }
+      </div>
+
+      @if (errorAgente()) {
+        <p class="alerta error">{{ errorAgente() }}</p>
+      }
+
+      @if (estadoAgente()?.coordinacion; as coord) {
+        <div class="trazabilidad-panel">
+          <div class="trazabilidad-resumen">
+            <span class="badge" [attr.data-tono]="coord.estado === 'ORDEN_ENVIADA' ? 'ok' : 'warn'">
+              {{ coord.canal }} · {{ coord.estado }}
+            </span>
+            <span>Destino: <code>{{ coord.destinatario }}</code></span>
+          </div>
+          <p style="font-size:12.5px;color:var(--suave)"><strong>Mensaje enviado:</strong> {{ coord.mensajeEnviado }}</p>
+          @if (coord.respuestaFarmacia) {
+            <p style="font-size:12.5px"><strong>Respuesta farmacia:</strong> {{ coord.respuestaFarmacia }}</p>
+          }
+        </div>
+      }
     </section>
 
     <section class="panel">

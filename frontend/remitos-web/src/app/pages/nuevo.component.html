@@ -5,6 +5,27 @@
 
 <div class="ficha">
   <section class="panel">
+    <h3>Autocompletar con IA (foto, PDF o texto)</h3>
+    <p style="color:var(--suave);font-size:13px;margin-bottom:10px">
+      Subí una imagen/PDF del remito proveedor o pegá el texto para prellenar los campos automáticamente.
+    </p>
+    <div class="campos">
+      <label>Subir foto o PDF
+        <input type="file" accept="image/*,.pdf" [disabled]="extrayendoIa()" (change)="subirArchivoIa($event)" />
+      </label>
+      <label>O pegar texto del remito
+        <input [(ngModel)]="textoIa" placeholder="Ej: R121300000123 2026-12-20 SKU-0001..." (keyup.enter)="extraerDesdeTextoIa()" />
+      </label>
+    </div>
+    <div class="acciones" style="margin-top:10px">
+      <button type="button" class="btn suave" [disabled]="extrayendoIa() || !textoIa.trim()" (click)="extraerDesdeTextoIa()">
+        {{ extrayendoIa() ? 'Extrayendo con IA...' : 'Extraer desde texto' }}
+      </button>
+    </div>
+    @if (notaIa()) { <p class="mensaje ok" style="margin-top:10px">{{ notaIa() }}</p> }
+  </section>
+
+  <section class="panel">
     <h3>Número de remito interno (R1209)</h3>
     <label>Dígitos finales o número completo
       <input [(ngModel)]="numero" placeholder="Ej: 25 o R1209-10000025" />

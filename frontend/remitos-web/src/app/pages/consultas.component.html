@@ -3,6 +3,21 @@
   <p>Listado filtrable con demoras y duración en días hábiles desde R1213 (o R1209 en pedidos anteriores).</p>
 </div>
 
+<div class="ia-barra" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+  <input
+    style="flex:1;min-width:240px"
+    [(ngModel)]="preguntaIa"
+    placeholder="Preguntale a la IA (ej: remitos con inconvenientes sin presentar de Farmacia Central)..."
+    (keyup.enter)="preguntarIa()"
+  />
+  <button type="button" class="btn suave" [disabled]="consultandoIa() || !preguntaIa.trim()" (click)="preguntarIa()">
+    {{ consultandoIa() ? 'Interpretando...' : 'Consultar con IA' }}
+  </button>
+</div>
+@if (interpretacionIa()) {
+  <p class="mensaje ok" style="margin-bottom:12px">{{ interpretacionIa() }}</p>
+}
+
 <div class="filtros">
   <label>Estado general
     <select [(ngModel)]="f.estadoGeneral" (change)="consultar()">

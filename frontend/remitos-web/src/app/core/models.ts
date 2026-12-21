@@ -198,3 +198,51 @@ export interface ResultadoRetiroLogistico {
   etiquetaUrl: string;
   creadoEn: string;
 }
+
+export interface RemitoExtraidoIa {
+  origen: 'GEMINI' | 'SIMULADO';
+  remitoProveedor: string | null;
+  fechaRemitoProveedor: string | null;
+  farmaciaNombre: string | null;
+  afiliadoNombre: string | null;
+  observaciones: string | null;
+  items: Array<{ sku: string; cantidad: number; serieTrazabilidad: string | null }>;
+}
+
+export interface RespuestaCopilotoIa {
+  origen: 'GEMINI' | 'SIMULADO';
+  interpretacion: string;
+  filtros: {
+    estadoGeneral?: string;
+    situacion?: string;
+    inconvenientes?: string;
+    orden?: string;
+    texto?: string;
+  };
+}
+
+export interface ClasificacionInconvenienteIa {
+  origen: 'GEMINI' | 'SIMULADO';
+  categoria: string;
+  severidad: 'ALTA' | 'MEDIA' | 'BAJA';
+  resumen: string;
+  accionSugerida: string;
+}
+
+export interface CoordinacionRetiro {
+  id: number;
+  canal: 'WHATSAPP' | 'EMAIL';
+  destinatario: string;
+  operadorLogistico: OperadorLogistico;
+  estado: 'CONTACTADA' | 'CONFIRMADA' | 'ORDEN_ENVIADA';
+  mensajeEnviado: string;
+  respuestaFarmacia: string | null;
+  creadoEn: string;
+  confirmadoEn: string | null;
+}
+
+export interface EstadoAgenteRetiro {
+  numeroInterno: string;
+  dispensadoAPaciente: boolean;
+  coordinacion: CoordinacionRetiro | null;
+}

@@ -387,4 +387,61 @@ describe('API de remitos (e2e)', () => {
         .expect(400);
     });
   });
+
+  describe('IA y Agente de Retiro', () => {
+    it('extrae remito, interpreta consulta y clasifica inconveniente con IA', async () => {
+      const ext = await api()
+        .post(`${API}/ia/extraer-remito`)
+        .set(conToken(lectura))
+        .send({ textoCrudo: 'R121300000777 2026-12-20 SKU-0001' })
+        .expect(201);
+      expect(ext.body.remitoProveedor).toBe('R121300000777');
+
+      const cop = await api()
+        .post(`${API}/ia/interpretar-consulta`)
+        .set(conToken(lectura))
+        .send({ pregunta: 'remitos con inconvenientes sin presentar' })
+        .expect(201);
+      expect(cop.body.filtros.inconvenientes).toBe('true');
+
+      const clas = await api()
+        .post(`${API}/ia/clasificar-inconveniente`)
+        .set(conToken(lectura))
+        .send({ detalleInconvenientes: 'Falta firma en receta' })
+        .expect(201);
+      expect(clas.body.categoria).toBe('RECETA_INCOMPLETA');
+    });
+
+    it('el agente contacta a la farmacia al dispensar y genera orden tras confirmar', async () => {
+      const numero = numeroTest(12);
+      await api()
+        .post(`${API}/remitos`)
+        .set(conToken(admin))
+        .send({
+          numero,
+          farmaciaId,
+          afiliadoId,
+          fechaRemito: '2026-12-10',
+          retiroAfiliado: '2026-12-15',
+          telefono: '+5491166667777',
+          items: [{ medicamentoId, cantidad: 1 }],
+        })
+        .expect(201);
+
+      const contacto = await api()
+        .post(`${API}/remitos/${numero}/agente-retiro/contactar`)
+        .set(conToken(admin))
+        .send({ canal: 'WHATSAPP', operadorLogistico: 'ANDREANI' })
+        .expect(201);
+      expect(contacto.body.coordinacion.estado).toBe('CONTACTADA');
+
+      const confirmacion = await api()
+        .post(`${API}/remitos/${numero}/agente-retiro/confirmar`)
+        .set(conToken(admin))
+        .send({ respuestaFarmacia: 'Listo para retirar' })
+        .expect(201);
+      expect(confirmacion.body.coordinacion.estado).toBe('ORDEN_ENVIADA');
+      expect(confirmacion.body.retiro.operador).toBe('ANDREANI');
+    });
+  });
 });

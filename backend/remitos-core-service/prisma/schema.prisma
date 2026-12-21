@@ -142,8 +142,9 @@ model Remito {
   afiliadoId Int?
   afiliado   Afiliado? @relation(fields: [afiliadoId], references: [id])
 
-  items     RemitoItem[]
-  historial Auditoria[]
+  items          RemitoItem[]
+  historial      Auditoria[]
+  coordinaciones CoordinacionRetiro[]
 
   creadoEn      DateTime @default(now())
   actualizadoEn DateTime @updatedAt
@@ -193,4 +194,23 @@ model Auditoria {
 
   @@index([remitoId])
   @@map("auditoria")
+}
+
+/// Coordinación automática de retiro de documentación con farmacias (WhatsApp / Email).
+model CoordinacionRetiro {
+  id                Int       @id @default(autoincrement())
+  remitoId          Int
+  remito            Remito    @relation(fields: [remitoId], references: [id], onDelete: Cascade)
+  canal             String    @db.VarChar(20) // WHATSAPP | EMAIL
+  destinatario      String    @db.VarChar(160)
+  operadorLogistico String    @db.VarChar(20) // OCA | ANDREANI
+  estado            String    @db.VarChar(32) // CONTACTADA | CONFIRMADA | ORDEN_ENVIADA
+  mensajeEnviado    String
+  respuestaFarmacia String?
+  creadoEn          DateTime  @default(now())
+  confirmadoEn      DateTime?
+
+  @@index([remitoId])
+  @@index([estado])
+  @@map("coordinaciones_retiro")
 }

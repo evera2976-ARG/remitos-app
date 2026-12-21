@@ -59,6 +59,72 @@ export class ApiService {
     );
   }
 
+  extraerRemitoIa(body: {
+    textoCrudo?: string;
+    archivoBase64?: string;
+    mimeType?: string;
+    nombreArchivo?: string;
+  }): Observable<import('./models').RemitoExtraidoIa> {
+    return this.http.post<import('./models').RemitoExtraidoIa>(
+      `${BASE}/ia/extraer-remito`,
+      body,
+    );
+  }
+
+  interpretarConsultaIa(pregunta: string): Observable<import('./models').RespuestaCopilotoIa> {
+    return this.http.post<import('./models').RespuestaCopilotoIa>(
+      `${BASE}/ia/interpretar-consulta`,
+      { pregunta },
+    );
+  }
+
+  clasificarInconvenienteIa(body: {
+    numero?: string;
+    detalleInconvenientes?: string;
+    obsRed?: string;
+  }): Observable<import('./models').ClasificacionInconvenienteIa> {
+    return this.http.post<import('./models').ClasificacionInconvenienteIa>(
+      `${BASE}/ia/clasificar-inconveniente`,
+      body,
+    );
+  }
+
+  estadoAgenteRetiro(numero: string): Observable<import('./models').EstadoAgenteRetiro> {
+    return this.http.get<import('./models').EstadoAgenteRetiro>(
+      `${BASE}/remitos/${encodeURIComponent(numero)}/agente-retiro`,
+    );
+  }
+
+  contactarFarmaciaAgente(
+    numero: string,
+    body: {
+      canal: 'WHATSAPP' | 'EMAIL';
+      destinatario?: string;
+      operadorLogistico?: import('./models').OperadorLogistico;
+    },
+  ): Observable<{ coordinacion: import('./models').CoordinacionRetiro }> {
+    return this.http.post<{ coordinacion: import('./models').CoordinacionRetiro }>(
+      `${BASE}/remitos/${encodeURIComponent(numero)}/agente-retiro/contactar`,
+      body,
+    );
+  }
+
+  confirmarAgenteRetiro(
+    numero: string,
+    body: {
+      respuestaFarmacia?: string;
+      operadorLogistico?: import('./models').OperadorLogistico;
+    },
+  ): Observable<{
+    coordinacion: import('./models').CoordinacionRetiro;
+    retiro: import('./models').ResultadoRetiroLogistico;
+  }> {
+    return this.http.post<{
+      coordinacion: import('./models').CoordinacionRetiro;
+      retiro: import('./models').ResultadoRetiroLogistico;
+    }>(`${BASE}/remitos/${encodeURIComponent(numero)}/agente-retiro/confirmar`, body);
+  }
+
   buscar(numero: string): Observable<Remito> {
     return this.http.get<Remito>(`${BASE}/remitos/${encodeURIComponent(numero)}`);
   }

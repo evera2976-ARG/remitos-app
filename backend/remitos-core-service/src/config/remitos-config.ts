@@ -5,6 +5,21 @@ import { crearRegexRemito } from '../domain';
 export type ModoAnmat = 'simulado' | 'soap';
 export type ModoLogistica = 'simulado' | 'real';
 export type OperadorLogisticoConfig = 'OCA' | 'ANDREANI';
+export type ModoIa = 'simulado' | 'gemini';
+export type ModoNotificacion = 'simulado' | 'webhook';
+
+export interface IaConfig {
+  modo: ModoIa;
+  geminiApiKey: string;
+  geminiModel: string;
+  timeoutMs: number;
+}
+
+export interface NotificacionConfig {
+  modo: ModoNotificacion;
+  whatsappWebhookUrl: string;
+  emailWebhookUrl: string;
+}
 
 export interface LogisticaConfig {
   modo: ModoLogistica;
@@ -57,6 +72,10 @@ export class RemitosConfig {
   readonly anmat: AnmatConfig;
   /** Parámetros de integración con operadores logísticos (OCA y Andreani). */
   readonly logistica: LogisticaConfig;
+  /** Parámetros del módulo de IA (Gemini o simulado). */
+  readonly ia: IaConfig;
+  /** Parámetros del canal de notificaciones (WhatsApp / Email) del agente de retiro. */
+  readonly notificacion: NotificacionConfig;
 
   constructor(config: ConfigService) {
     this.regexIntercompany = crearRegexRemito(
@@ -113,6 +132,24 @@ export class RemitosConfig {
         password: config.get<string>('ANDREANI_PASSWORD') ?? '',
         contrato: config.get<string>('ANDREANI_CONTRATO') ?? '',
       },
+    };
+
+    const modoIa = (config.get<string>('IA_MODO') ?? 'simulado').trim().toLowerCase();
+    const iaTimeout = Number(config.get<string>('IA_TIMEOUT_MS') ?? 12000);
+    this.ia = {
+      modo: modoIa === 'gemini' ? 'gemini' : 'simulado',
+      geminiApiKey: config.get<string>('GEMINI_API_KEY') ?? '',
+      geminiModel: config.get<string>('GEMINI_MODEL') ?? 'gemini-2.5-flash',
+      timeoutMs: Number.isFinite(iaTimeout) && iaTimeout >= 1000 ? iaTimeout : 12000,
+    };
+
+    const modoNotif = (config.get<string>('NOTIFICACION_MODO') ?? 'simulado')
+      .trim()
+      .toLowerCase();
+    this.notificacion = {
+      modo: modoNotif === 'webhook' ? 'webhook' : 'simulado',
+      whatsappWebhookUrl: config.get<string>('NOTIFICACION_WHATSAPP_WEBHOOK_URL') ?? '',
+      emailWebhookUrl: config.get<string>('NOTIFICACION_EMAIL_WEBHOOK_URL') ?? '',
     };
   }
 }

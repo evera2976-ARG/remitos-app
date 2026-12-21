@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { catchError, finalize, of } from 'rxjs';
 import { ApiService, mensajeDeError } from '../core/api.service';
 import { CAMPOS } from '../core/constantes';
 import { Afiliado, Farmacia, ItemRemito, Medicamento, ObraSocial } from '../core/models';
@@ -34,6 +35,9 @@ export class NuevoComponent implements OnInit {
   obras = signal<ObraSocial[]>([]);
   medicamentos = signal<Medicamento[]>([]);
   guardando = signal(false);
+  extrayendoIa = signal(false);
+  textoIa = '';
+  notaIa = signal('');
   ok = signal('');
   error = signal('');
 
@@ -75,6 +79,84 @@ export class NuevoComponent implements OnInit {
       },
       error: (e) => this.error.set(mensajeDeError(e)),
     });
+  }
+
+  /** Lee un archivo (foto o PDF) y pide a la IA extraer los datos del remito proveedor. */
+  subirArchivoIa(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const archivo = input.files?.[0];
+    if (!archivo) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const resultado = String(reader.result ?? '');
+      const base64 = resultado.includes(',') ? resultado.split(',')[1] : resultado;
+      this.ejecutarExtraccionIa({
+        archivoBase64: base64,
+        mimeType: archivo.type || 'application/octet-stream',
+        nombreArchivo: archivo.name,
+        textoCrudo: this.textoIa || undefined,
+      });
+    };
+    reader.readAsDataURL(archivo);
+  }
+
+  extraerDesdeTextoIa() {
+    if (!this.textoIa.trim()) return;
+    this.ejecutarExtraccionIa({ textoCrudo: this.textoIa.trim() });
+  }
+
+  private ejecutarExtraccionIa(body: {
+    textoCrudo?: string;
+    archivoBase64?: string;
+    mimeType?: string;
+    nombreArchivo?: string;
+  }) {
+    this.extrayendoIa.set(true);
+    this.notaIa.set('');
+    this.error.set('');
+    this.api
+      .extraerRemitoIa(body)
+      .pipe(
+        catchError((e) => {
+          this.error.set(mensajeDeError(e));
+          return of(null);
+        }),
+        finalize(() => this.extrayendoIa.set(false)),
+      )
+      .subscribe((res) => {
+        if (!res) return;
+        if (res.remitoProveedor) this.datos['remitoProveedor'] = res.remitoProveedor;
+        if (res.fechaRemitoProveedor) this.datos['fechaRemitoProveedor'] = res.fechaRemitoProveedor;
+        if (res.observaciones) this.datos['obsRed'] = res.observaciones;
+
+        if (res.farmaciaNombre) {
+          const f = this.farmacias().find((x) =>
+            x.nombre.toLowerCase().includes(res.farmaciaNombre!.toLowerCase()),
+          );
+          if (f) this.farmaciaId = f.id;
+        }
+        if (res.afiliadoNombre) {
+          const a = this.afiliados().find((x) =>
+            x.nombre.toLowerCase().includes(res.afiliadoNombre!.toLowerCase()),
+          );
+          if (a) this.afiliadoId = a.id;
+        }
+        if (res.items?.length) {
+          const mapeados = res.items.map((it) => {
+            const med = this.medicamentos().find(
+              (m) => m.sku.toLowerCase() === it.sku.toLowerCase(),
+            );
+            return {
+              medicamentoId: med?.id ?? 0,
+              cantidad: it.cantidad || 1,
+              serieTrazabilidad: it.serieTrazabilidad ?? '',
+            };
+          });
+          this.items = mapeados;
+        }
+        this.notaIa.set(`Datos completados con IA (${res.origen}). Revisalos antes de guardar.`);
+      });
   }
 
   guardar() {
