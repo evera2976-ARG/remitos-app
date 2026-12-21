@@ -1,0 +1,135 @@
+<div class="cabecera">
+  <h1>Tracking de órdenes</h1>
+  <p>Seguimiento centralizado de retiros OCA y Andreani. Pasados los 7 días hábiles se considera demorado.</p>
+</div>
+
+<div class="filtros">
+  <label class="texto">Buscar orden o remito
+    <input
+      [ngModel]="busqueda()"
+      (ngModelChange)="busqueda.set($event)"
+      placeholder="Orden, envío, remito R1209/R1213, farmacia o afiliado…"
+    />
+  </label>
+  <label>Operador logístico
+    <select [ngModel]="operador()" (ngModelChange)="operador.set($event)">
+      <option value="">Todos</option>
+      <option value="OCA">OCA</option>
+      <option value="ANDREANI">Andreani</option>
+    </select>
+  </label>
+  <label>Estado
+    <select [ngModel]="estado()" (ngModelChange)="estado.set($event)">
+      <option value="">Todos</option>
+      @for (e of estadosDisponibles; track e) {
+        <option [value]="e">{{ e }}</option>
+      }
+    </select>
+  </label>
+  <label>Demorados / En tiempo
+    <select [ngModel]="ordenCumplimiento()" (ngModelChange)="ordenCumplimiento.set($event)">
+      <option value="todos">Todos (más recientes)</option>
+      <option value="demorados_primero">Ordenar: Demorados primero</option>
+      <option value="en_tiempo_primero">Ordenar: En tiempo primero</option>
+      <option value="solo_demorados">Solo demorados (&gt; 7 d.h.)</option>
+      <option value="solo_en_tiempo">Solo en tiempo (&le; 7 d.h.)</option>
+    </select>
+  </label>
+</div>
+
+<div class="acciones filtros-acciones">
+  <button class="btn" (click)="cargar()" [disabled]="cargando()">
+    {{ cargando() ? 'Actualizando...' : 'Actualizar' }}
+  </button>
+  <button class="btn suave" (click)="limpiar()">Limpiar filtros</button>
+</div>
+
+@if (error()) { <p class="mensaje error">{{ error() }}</p> }
+
+<div class="kpis">
+  <div class="kpi"><span>Órdenes activas</span><b>{{ resumen().total }}</b></div>
+  <div class="kpi"><span>En tiempo (&le; 7 d.h.)</span><b>{{ resumen().enTiempo }}</b></div>
+  <div class="kpi"><span>Demorados (&gt; 7 d.h.)</span><b>{{ resumen().demorados }}</b></div>
+  <div class="kpi"><span>Entregados</span><b>{{ resumen().entregados }}</b></div>
+</div>
+
+@if (ordenesFiltradas().length === 0) {
+  <p class="vacio">
+    {{ cargando() ? 'Cargando órdenes de tracking...' : 'No hay órdenes que coincidan con los filtros seleccionados.' }}
+  </p>
+} @else {
+  <div class="tabla-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Orden de retiro</th>
+          <th>N° Envío</th>
+          <th>Operador</th>
+          <th>Remito</th>
+          <th>Destino</th>
+          <th>Estado</th>
+          <th>Plazo (7 d.h.)</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of ordenesFiltradas(); track r.id) {
+          <tr>
+            <td><code>{{ r.logisticaOrdenRetiro }}</code></td>
+            <td><code>{{ r.logisticaNumeroEnvio ?? '—' }}</code></td>
+            <td><strong>{{ r.logisticaOperador }}</strong></td>
+            <td>{{ r.numero }}</td>
+            <td>{{ r.farmacia?.nombre ?? '—' }}</td>
+            <td>
+              <span
+                class="badge"
+                [attr.data-tono]="r.logisticaEstado === 'ENTREGADO' ? 'ok' : r.logisticaEstado === 'SOLICITADO' ? 'muted' : 'warn'"
+              >
+                {{ r.logisticaEstado ?? 'SOLICITADO' }}
+              </span>
+            </td>
+            <td>
+              <span class="badge" [attr.data-tono]="esDemorado(r) ? 'danger' : 'ok'">
+                {{ esDemorado(r) ? 'Demorado' : 'En tiempo' }} ({{ diasHabiles(r) }} d.h.)
+              </span>
+            </td>
+            <td class="acciones-fila">
+              <button
+                type="button"
+                class="btn-mini"
+                title="Actualizar estado de tracking"
+                [disabled]="procesando() === r.numero"
+                (click)="refrescarTracking(r)"
+              >
+                {{ procesando() === r.numero ? '...' : '↻' }}
+              </button>
+              <button
+                type="button"
+                class="btn-mini btn-mini--icon"
+                title="Ver etiqueta PDF"
+                aria-label="Ver etiqueta PDF"
+                (click)="verEtiqueta(r)"
+              >
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+                  <line x1="7" y1="7" x2="7.01" y2="7"/>
+                </svg>
+              </button>
+              @if (auth.esAdmin() && esCancelable(r)) {
+                <button
+                  type="button"
+                  class="btn-mini btn-mini--danger"
+                  title="Cancelar orden de retiro (aún no retirada)"
+                  [disabled]="procesando() === r.numero"
+                  (click)="cancelarRetiro(r)"
+                >
+                  ✕
+                </button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
