@@ -52,6 +52,8 @@ export class SimuladoNotificacionAdapter implements NotificacionProvider {
  */
 @Injectable()
 export class WebhookNotificacionAdapter implements NotificacionProvider {
+  private twilioContentSidCache: string | null = null;
+
   constructor(private readonly config: RemitosConfig) {}
 
   async enviar(msg: MensajeNotificacion): Promise<ResultadoNotificacion> {
@@ -106,22 +108,24 @@ export class WebhookNotificacionAdapter implements NotificacionProvider {
     const to = `whatsapp:+${digitos}`;
     const url = `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(accountSid)}/Messages.json`;
     const auth = Buffer.from(`${accountSid}:${authToken}`).toString('base64');
-    const form = new URLSearchParams({
-      From: from.startsWith('whatsapp:') ? from : `whatsapp:${from}`,
-      To: to,
-    });
-    if (this.config.notificacion.twilioContentSid) {
-      form.set('ContentSid', this.config.notificacion.twilioContentSid);
-      form.set(
-        'ContentVariables',
-        JSON.stringify({ '1': msg.asunto, '2': msg.cuerpo }),
-      );
-    } else {
-      form.set('Body', msg.cuerpo);
-    }
+    const contentSid =
+      this.config.notificacion.twilioContentSid || this.twilioContentSidCache;
 
-    try {
-      const res = await fetch(url, {
+    const enviarForm = (sid?: string | null) => {
+      const form = new URLSearchParams({
+        From: from.startsWith('whatsapp:') ? from : `whatsapp:${from}`,
+        To: to,
+      });
+      if (sid) {
+        form.set('ContentSid', sid);
+        form.set(
+          'ContentVariables',
+          JSON.stringify({ '1': msg.asunto, '2': msg.cuerpo }),
+        );
+      } else {
+        form.set('Body', msg.cuerpo);
+      }
+      return fetch(url, {
         method: 'POST',
         headers: {
           Authorization: `Basic ${auth}`,
@@ -129,6 +133,27 @@ export class WebhookNotificacionAdapter implements NotificacionProvider {
         },
         body: form.toString(),
       });
+    };
+
+    try {
+      let res = await enviarForm(contentSid);
+      if (!res.ok) {
+        const detalle = await res.text().catch(() => '');
+        // Si Twilio Trial exige ContentSid (21654), consultamos Content API para obtener la plantilla disponible.
+        if (res.status === 400 && detalle.includes('21654') && !contentSid) {
+          const descubierto = await this.descubrirTwilioContentSid(auth);
+          if (descubierto) {
+            this.twilioContentSidCache = descubierto;
+            res = await enviarForm(descubierto);
+          } else {
+            throw new BadGatewayException(`Twilio WhatsApp respondió HTTP ${res.status}: ${detalle.slice(0, 180)}.`);
+          }
+        } else {
+          throw new BadGatewayException(
+            `Twilio WhatsApp respondió HTTP ${res.status}${detalle ? `: ${detalle.slice(0, 180)}` : ''}.`,
+          );
+        }
+      }
       if (!res.ok) {
         const detalle = await res.text().catch(() => '');
         throw new BadGatewayException(
@@ -149,6 +174,15 @@ export class WebhookNotificacionAdapter implements NotificacionProvider {
         `No se pudo enviar mediante Twilio WhatsApp: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
+  }
+
+  private async descubrirTwilioContentSid(basicAuth: string): Promise<string | null> {
+    const res = await fetch('https://content.twilio.com/v1/Content?PageSize=10', {
+      headers: { Authorization: `Basic ${basicAuth}` },
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { contents?: Array<{ sid?: string }> };
+    return data.contents?.[0]?.sid ?? null;
   }
 
   private async enviarWhatsAppCloud(
