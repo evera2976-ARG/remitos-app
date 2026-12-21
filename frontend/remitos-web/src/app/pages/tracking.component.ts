@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { catchError, finalize, of } from 'rxjs';
 import { ApiService, mensajeDeError } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
+import { exportarTrackingCsv } from '../core/csv.utils';
 import { Remito } from '../core/models';
 
 export type FiltroCumplimiento =
@@ -139,6 +140,11 @@ export class TrackingComponent implements OnInit {
     this.operador.set('');
     this.estado.set('');
     this.ordenCumplimiento.set('todos');
+  }
+
+  /** Exporta a CSV las órdenes visibles según los filtros aplicados. */
+  descargarCsv() {
+    exportarTrackingCsv(this.ordenesFiltradas());
   }
 
   refrescarTracking(r: Remito) {

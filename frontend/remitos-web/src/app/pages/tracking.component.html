@@ -42,6 +42,9 @@
     {{ cargando() ? 'Actualizando...' : 'Actualizar' }}
   </button>
   <button class="btn suave" (click)="limpiar()">Limpiar filtros</button>
+  <button class="btn suave" [disabled]="!ordenesFiltradas().length" (click)="descargarCsv()">
+    Descargar CSV
+  </button>
 </div>
 
 @if (error()) { <p class="mensaje error">{{ error() }}</p> }

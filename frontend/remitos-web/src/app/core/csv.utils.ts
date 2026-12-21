@@ -69,14 +69,8 @@ export function generarCsvRemitos(items: Remito[]): string {
     .join('\r\n');
 }
 
-/** Descarga un archivo CSV UTF-8 (con BOM para Excel) con los remitos filtrados. */
-export function exportarRemitosCsv(
-  items: Remito[],
-  nombreArchivo = `remitos_${new Date().toISOString().slice(0, 10)}.csv`,
-): void {
-  if (!items.length) return;
-  const csv = generarCsvRemitos(items);
-  // Se antepone BOM UTF-8 (\uFEFF) para que Excel abra acentos y eñes correctamente.
+/** Helper interno compartido para descargar un texto CSV UTF-8 con BOM para Excel. */
+function descargarArchivoCsv(csv: string, nombreArchivo: string): void {
   const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -85,4 +79,57 @@ export function exportarRemitosCsv(
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/** Descarga un archivo CSV UTF-8 (con BOM para Excel) con los remitos filtrados. */
+export function exportarRemitosCsv(
+  items: Remito[],
+  nombreArchivo = `remitos_${new Date().toISOString().slice(0, 10)}.csv`,
+): void {
+  if (!items.length) return;
+  descargarArchivoCsv(generarCsvRemitos(items), nombreArchivo);
+}
+
+const ENCABEZADOS_TRACKING_CSV = [
+  'Orden de retiro',
+  'N° Envío',
+  'Operador',
+  'Estado tracking',
+  'Plazo (7 d.h.)',
+  'Días hábiles',
+  'Remito intercompany',
+  'Remito proveedor',
+  'Farmacia / Institución',
+  'Localidad',
+  'Provincia',
+  'Afiliado',
+] as const;
+
+/** Descarga en CSV las órdenes de tracking filtradas, indicando si están En tiempo o Demoradas. */
+export function exportarTrackingCsv(
+  items: Remito[],
+  nombreArchivo = `tracking_ordenes_${new Date().toISOString().slice(0, 10)}.csv`,
+): void {
+  if (!items.length) return;
+  const filas = items.map((r) => {
+    const dias = r.demoraDias ?? r.duracionHabiles ?? 0;
+    return [
+      r.logisticaOrdenRetiro ?? '',
+      r.logisticaNumeroEnvio ?? '',
+      r.logisticaOperador ?? '',
+      r.logisticaEstado ?? 'SOLICITADO',
+      dias > 7 ? 'Demorado' : 'En tiempo',
+      dias,
+      r.numero,
+      r.remitoProveedor ?? '',
+      r.farmacia?.nombre ?? '',
+      r.localidad,
+      r.provincia,
+      r.afiliado?.nombre ?? '',
+    ];
+  });
+  const csv = [ENCABEZADOS_TRACKING_CSV.map(escaparCeldaCsv).join(';')]
+    .concat(filas.map((fila) => fila.map(escaparCeldaCsv).join(';')))
+    .join('\r\n');
+  descargarArchivoCsv(csv, nombreArchivo);
 }
