@@ -19,6 +19,8 @@ import {
  */
 @Injectable()
 export class GeminiIaAdapter implements IaProvider {
+  private modeloResuelto: string | null = null;
+
   constructor(private readonly config: RemitosConfig) {}
 
   async extraerRemito(entrada: ExtraerRemitoEntrada): Promise<RemitoExtraidoIa> {
@@ -91,22 +93,21 @@ Datos: detalle="${entrada.detalleInconvenientes ?? ''}", obs="${entrada.obsRed ?
       );
     }
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-      geminiModel,
-    )}:generateContent?key=${encodeURIComponent(geminiApiKey)}`;
-
+    const modeloInicial = this.modeloResuelto ?? geminiModel;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts }],
-          generationConfig: { responseMimeType: 'application/json' },
-        }),
-        signal: controller.signal,
-      });
+      let res = await this.postGenerateContent(modeloInicial, geminiApiKey, parts, controller.signal);
+
+      // Si el modelo configurado devuelve 404 (ej. modelo retirado), autodetectamos un Flash activo.
+      if (res.status === 404) {
+        const alternativo = await this.descubrirModeloFlash(geminiApiKey, controller.signal);
+        if (alternativo && alternativo !== modeloInicial) {
+          this.modeloResuelto = alternativo;
+          res = await this.postGenerateContent(alternativo, geminiApiKey, parts, controller.signal);
+        }
+      }
+
       if (!res.ok) {
         throw new BadGatewayException(`Gemini API respondió HTTP ${res.status}.`);
       }
@@ -123,5 +124,42 @@ Datos: detalle="${entrada.detalleInconvenientes ?? ''}", obs="${entrada.obsRed ?
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  private postGenerateContent(
+    model: string,
+    apiKey: string,
+    parts: Array<Record<string, unknown>>,
+    signal: AbortSignal,
+  ) {
+    const cleanModel = model.replace(/^models\//, '');
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+      cleanModel,
+    )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts }],
+        generationConfig: { responseMimeType: 'application/json' },
+      }),
+      signal,
+    });
+  }
+
+  private async descubrirModeloFlash(apiKey: string, signal: AbortSignal): Promise<string | null> {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`;
+    const res = await fetch(url, { signal });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      models?: Array<{ name?: string; supportedGenerationMethods?: string[] }>;
+    };
+    const candidatos = (data.models ?? []).filter(
+      (m) =>
+        m.name &&
+        m.supportedGenerationMethods?.includes('generateContent') &&
+        m.name.toLowerCase().includes('flash'),
+    );
+    return candidatos[0]?.name?.replace(/^models\//, '') ?? null;
   }
 }

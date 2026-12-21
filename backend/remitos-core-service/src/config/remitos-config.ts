@@ -139,7 +139,7 @@ export class RemitosConfig {
     this.ia = {
       modo: modoIa === 'gemini' ? 'gemini' : 'simulado',
       geminiApiKey: config.get<string>('GEMINI_API_KEY') ?? '',
-      geminiModel: config.get<string>('GEMINI_MODEL') ?? 'gemini-2.5-flash',
+      geminiModel: config.get<string>('GEMINI_MODEL') ?? 'gemini-3.8-flash',
       timeoutMs: Number.isFinite(iaTimeout) && iaTimeout >= 1000 ? iaTimeout : 12000,
     };
 
