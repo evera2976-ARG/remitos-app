@@ -109,8 +109,16 @@ export class WebhookNotificacionAdapter implements NotificacionProvider {
     const form = new URLSearchParams({
       From: from.startsWith('whatsapp:') ? from : `whatsapp:${from}`,
       To: to,
-      Body: msg.cuerpo,
     });
+    if (this.config.notificacion.twilioContentSid) {
+      form.set('ContentSid', this.config.notificacion.twilioContentSid);
+      form.set(
+        'ContentVariables',
+        JSON.stringify({ '1': msg.asunto, '2': msg.cuerpo }),
+      );
+    } else {
+      form.set('Body', msg.cuerpo);
+    }
 
     try {
       const res = await fetch(url, {

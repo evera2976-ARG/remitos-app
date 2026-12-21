@@ -23,6 +23,7 @@ export interface NotificacionConfig {
   twilioAccountSid: string;
   twilioAuthToken: string;
   twilioWhatsappFrom: string;
+  twilioContentSid: string;
   emailWebhookUrl: string;
   resendApiKey: string;
   emailFrom: string;
@@ -162,6 +163,7 @@ export class RemitosConfig {
       twilioAuthToken: config.get<string>('TWILIO_AUTH_TOKEN') ?? '',
       twilioWhatsappFrom:
         config.get<string>('TWILIO_WHATSAPP_FROM') ?? 'whatsapp:+14155238886',
+      twilioContentSid: config.get<string>('TWILIO_CONTENT_SID') ?? '',
       emailWebhookUrl: config.get<string>('NOTIFICACION_EMAIL_WEBHOOK_URL') ?? '',
       resendApiKey: config.get<string>('RESEND_API_KEY') ?? '',
       emailFrom: config.get<string>('EMAIL_FROM') ?? 'Remitos App <onboarding@resend.dev>',
