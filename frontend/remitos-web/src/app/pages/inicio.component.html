@@ -1,27 +1,23 @@
-<div class="text-zinc-100 antialiased">
-  <!-- 1. Sección Hero Superior de borde a borde -->
-  <section class="-mx-4 sm:-mx-8 -mt-8 relative w-[calc(100%+2rem)] sm:w-[calc(100%+4rem)] h-[340px] md:h-[400px] overflow-hidden">
-    <img
-      src="hero-farma.jpg"
-      alt="Distribución y logística farmacéutica"
-      class="w-full h-full object-cover opacity-80"
-    />
-    <div class="absolute inset-0 bg-gradient-to-b from-zinc-950/60 via-zinc-950/55 to-zinc-950"></div>
+<div class="fixed inset-0 z-0 overflow-hidden pointer-events-none">
+  <img src="hero-farma.jpg" alt="" class="w-full h-full object-cover opacity-35" />
+  <div class="absolute inset-0 bg-gradient-to-b from-zinc-950/35 via-zinc-950/70 to-zinc-950"></div>
+</div>
 
-    <div class="absolute inset-0 flex items-center justify-center">
-      <div class="w-full max-w-3xl mx-auto px-4 text-center">
-        <h1 class="text-3xl md:text-4xl font-semibold tracking-tight text-zinc-50 drop-shadow-sm">
-          Gestión de remitos
-        </h1>
-        <p class="text-sm md:text-base text-zinc-300/90 mt-2 font-normal max-w-xl mx-auto">
-          Seguimiento de pedidos, entregas y presentaciones.
-        </p>
-      </div>
+<div class="relative z-10 text-zinc-100 antialiased">
+  <!-- 1. Sección Hero Superior -->
+  <section class="pt-12 pb-16 md:pt-16 md:pb-20 text-center">
+    <div class="w-full max-w-3xl mx-auto px-4">
+      <h1 class="text-3xl md:text-4xl font-semibold tracking-tight text-zinc-50 drop-shadow-sm">
+        Gestión de remitos
+      </h1>
+      <p class="text-sm md:text-base text-zinc-300/90 mt-2 font-normal max-w-xl mx-auto">
+        Seguimiento de pedidos, entregas y presentaciones.
+      </p>
     </div>
   </section>
 
   <!-- 2. Contenedor Superpuesto Central (Overlap Pill integrado) -->
-  <section class="-mt-12 relative z-10 flex justify-center px-4" aria-label="Acciones principales">
+  <section class="relative z-10 flex justify-center px-4 mb-2" aria-label="Acciones principales">
     <div class="inline-flex flex-wrap items-center justify-center gap-2.5 bg-zinc-900/50 backdrop-blur-xl border border-zinc-800/40 rounded-2xl px-4 py-3">
       <a
         routerLink="/buscar"
