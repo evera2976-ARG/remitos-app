@@ -57,6 +57,11 @@
   h3 {
     @apply text-sm font-medium text-zinc-100;
   }
+
+  main > * > *:not(.fixed) {
+    position: relative;
+    z-index: 10;
+  }
 }
 
 /* Clases compartidas para páginas en transición a utilidades Tailwind */

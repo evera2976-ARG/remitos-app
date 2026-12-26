@@ -1,16 +1,17 @@
-<div class="-mx-4 sm:-mx-8 -mt-8 mb-6 relative overflow-hidden pt-12 pb-8 px-4 sm:px-8">
-  <img src="bg-buscar.jpg" alt="" class="absolute inset-0 w-full h-full object-cover opacity-35 pointer-events-none" />
-  <div class="absolute inset-0 bg-gradient-to-b from-zinc-950/50 via-zinc-950/80 to-zinc-950 pointer-events-none"></div>
-  <div class="relative z-10">
-    <div class="cabecera">
-      <h1>Buscar / actualizar remito</h1>
-      <p>Escribí el número completo (R1213 o R1209) o los últimos dígitos (ej. 023, R1213, R1213-25).</p>
-    </div>
+<div class="fixed inset-0 z-0 overflow-hidden pointer-events-none">
+  <img src="bg-buscar.jpg" alt="" class="w-full h-full object-cover opacity-35" />
+  <div class="absolute inset-0 bg-gradient-to-b from-zinc-950/35 via-zinc-950/70 to-zinc-950"></div>
+</div>
 
-    <div class="busqueda">
-      <input [(ngModel)]="numero" placeholder="Ej: 023, R1213, R1213-25 o R120910000025" (keyup.enter)="buscar()" autofocus />
-      <button class="btn" (click)="buscar()">Buscar</button>
-    </div>
+<div class="relative z-10">
+  <div class="cabecera">
+    <h1>Buscar / actualizar remito</h1>
+    <p>Escribí el número completo (R1213 o R1209) o los últimos dígitos (ej. 023, R1213, R1213-25).</p>
+  </div>
+
+  <div class="busqueda">
+    <input [(ngModel)]="numero" placeholder="Ej: 023, R1213, R1213-25 o R120910000025" (keyup.enter)="buscar()" autofocus />
+    <button class="btn" (click)="buscar()">Buscar</button>
   </div>
 </div>
 

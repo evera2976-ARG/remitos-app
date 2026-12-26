@@ -1,7 +1,7 @@
 <div class="min-h-screen flex flex-col md:flex-row bg-zinc-950 text-zinc-100 antialiased">
   @if (auth.usuario(); as u) {
     @if (!sidebarOculto()) {
-      <aside class="w-full md:w-60 shrink-0 bg-zinc-900/40 border-b md:border-b-0 md:border-r border-zinc-800/80 md:sticky md:top-0 md:h-screen flex flex-col justify-between px-3 py-4 gap-5">
+      <aside class="w-full md:w-60 shrink-0 bg-zinc-900/40 backdrop-blur-md border-b md:border-b-0 md:border-r border-zinc-800/80 md:sticky md:top-0 md:h-screen z-20 flex flex-col justify-between px-3 py-4 gap-5">
         <div class="flex flex-col gap-5">
           <div class="flex items-center justify-between px-1.5">
             <a routerLink="/" class="flex items-center gap-2.5 text-zinc-100 no-underline">
