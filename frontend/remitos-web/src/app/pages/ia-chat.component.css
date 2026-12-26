@@ -1,70 +1,55 @@
 .chat-cab {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 14px;
+  @apply flex flex-col items-center text-center gap-2 mb-6;
 }
 
-.chat-cab h1 { margin-bottom: 4px; }
-.chat-cab p { color: var(--suave); }
+.chat-cab h1 {
+  @apply text-2xl font-semibold tracking-tight text-zinc-50;
+}
+
+.chat-cab p {
+  @apply text-sm text-zinc-400;
+}
 
 .sugerencias {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 16px;
+  @apply flex flex-wrap justify-center gap-2 mb-5;
 }
 
 .chip {
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 1px solid rgba(59, 130, 246, 0.35);
-  background: rgba(59, 130, 246, 0.12);
-  color: #93c5fd;
-  font-size: 12.5px;
-  cursor: pointer;
+  @apply px-3 py-1.5 rounded-full border border-zinc-800/70 bg-zinc-900/50 text-zinc-300 text-xs font-medium hover:bg-zinc-800/70 hover:text-zinc-100 transition-colors cursor-pointer;
 }
 
-.chip:hover:not(:disabled) { background: rgba(59, 130, 246, 0.25); }
+.chip:disabled {
+  @apply opacity-45 cursor-not-allowed;
+}
 
 .chat-historial {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 16px;
+  @apply flex flex-col gap-3 mb-5 max-w-4xl mx-auto w-full;
 }
 
 .burbuja {
-  padding: 14px 16px;
-  border-radius: var(--r-m);
-  border: 1px solid var(--linea-suave);
-  background: var(--panel);
+  @apply p-4 rounded-xl border border-zinc-800/50 bg-zinc-900/40;
 }
 
 .burbuja.usuario {
-  align-self: flex-end;
-  max-width: 78%;
-  background: rgba(37, 99, 235, 0.16);
-  border-color: rgba(59, 130, 246, 0.35);
+  @apply self-end max-w-[78%] bg-zinc-800/70 border-zinc-700/60;
 }
 
 .burbuja-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
-  font-size: 12.5px;
-  color: var(--suave);
+  @apply flex items-center gap-2 mb-1.5 text-xs text-zinc-400;
 }
 
-.chat-tabla { margin-top: 10px; }
-.mas-nota { display: block; margin-top: 6px; color: var(--suave); font-size: 12px; }
+.chat-tabla {
+  @apply mt-3;
+}
+
+.mas-nota {
+  @apply block mt-2 text-zinc-400 text-xs;
+}
 
 .chat-input {
-  display: flex;
-  gap: 10px;
+  @apply flex gap-2.5 max-w-4xl mx-auto w-full;
 }
 
-.chat-input input { flex: 1; }
+.chat-input input {
+  @apply flex-1;
+}

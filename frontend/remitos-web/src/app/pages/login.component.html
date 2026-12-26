@@ -1,29 +1,69 @@
-<main class="login-page">
-  <section class="login-card">
-    <div class="brand-block">
-      <span class="brand-logo">R</span>
-      <h1>Gestión de remitos</h1>
-      <p class="subtitle">Ingresá con tu cuenta para continuar</p>
+<main class="min-h-[calc(100vh-4rem)] flex items-center justify-center px-4 py-8 antialiased">
+  <section class="w-full max-w-sm bg-zinc-900/40 backdrop-blur-xl border border-zinc-800/50 rounded-2xl p-7 flex flex-col gap-6">
+    <div class="flex flex-col items-center text-center gap-2">
+      <span class="grid place-items-center w-9 h-9 rounded-xl bg-zinc-100 text-zinc-950 font-semibold text-sm tracking-tight mb-1">
+        R
+      </span>
+      <h1 class="text-xl font-semibold tracking-tight text-zinc-50">
+        Gestión de remitos
+      </h1>
+      <p class="text-xs text-zinc-400">
+        Ingresá con tu cuenta para continuar
+      </p>
     </div>
 
-    <form class="login-form" (ngSubmit)="entrar(emailInput.value, passInput.value)">
-      <label for="email">Email</label>
-      <input #emailInput id="email" type="email" name="email" [(ngModel)]="email" autocomplete="username" placeholder="nombre&#64;empresa.com" required />
+    <form class="flex flex-col gap-3.5" (ngSubmit)="entrar(emailInput.value, passInput.value)">
+      <label for="email" class="flex flex-col gap-1.5 text-xs font-medium text-zinc-400">
+        Email
+        <input
+          #emailInput
+          id="email"
+          type="email"
+          name="email"
+          [(ngModel)]="email"
+          autocomplete="username"
+          placeholder="nombre&#64;empresa.com"
+          required
+          class="h-10 px-3 rounded-lg border border-zinc-800/80 bg-zinc-950/80 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600 focus:ring-1 focus:ring-zinc-600 transition-all"
+        />
+      </label>
 
-      <label for="password">Contraseña</label>
-      <input #passInput id="password" type="password" name="password" [(ngModel)]="password" autocomplete="current-password" placeholder="Tu contraseña" required />
+      <label for="password" class="flex flex-col gap-1.5 text-xs font-medium text-zinc-400">
+        Contraseña
+        <input
+          #passInput
+          id="password"
+          type="password"
+          name="password"
+          [(ngModel)]="password"
+          autocomplete="current-password"
+          placeholder="Tu contraseña"
+          required
+          class="h-10 px-3 rounded-lg border border-zinc-800/80 bg-zinc-950/80 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-600 focus:ring-1 focus:ring-zinc-600 transition-all"
+        />
+      </label>
 
-      @if (error()) { <p class="error-text">{{ error() }}</p> }
+      @if (error()) {
+        <p class="px-3 py-2 rounded-lg bg-rose-500/10 border border-rose-500/20 text-xs text-rose-400 text-center">
+          {{ error() }}
+        </p>
+      }
 
-      <button type="submit" [disabled]="cargando()">
+      <button
+        type="submit"
+        [disabled]="cargando()"
+        class="mt-1 h-10 px-4 rounded-lg bg-zinc-100 text-zinc-950 hover:bg-zinc-200 disabled:opacity-45 disabled:cursor-not-allowed font-medium text-sm transition-colors cursor-pointer"
+      >
         {{ cargando() ? 'Ingresando…' : 'Ingresar' }}
       </button>
     </form>
 
-    <footer class="login-footer">
-      <p class="program-name">Cuentas de demostración</p>
+    <footer class="pt-4 border-t border-zinc-800/50 text-center flex flex-col gap-1">
+      <p class="text-[11px] font-medium uppercase tracking-wider text-zinc-400 mb-0.5">
+        Cuentas de demostración
+      </p>
       @for (linea of lineasDemo; track linea) {
-        <p>{{ linea }}</p>
+        <p class="text-[11.5px] text-zinc-500 leading-relaxed">{{ linea }}</p>
       }
     </footer>
   </section>

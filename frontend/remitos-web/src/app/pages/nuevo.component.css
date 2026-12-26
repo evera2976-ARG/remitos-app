@@ -1,3 +1,11 @@
-.item-fila { align-items: end; padding-bottom: 14px; border-bottom: 1px dashed var(--linea); }
+.item-fila {
+  @apply items-end;
+}
 
-.item-fila:last-of-type { border-bottom: 0; }
+.item-fila .btn {
+  @apply self-end;
+}
+
+input[type="file"] {
+  @apply h-auto py-1.5 text-xs text-zinc-400 file:mr-3 file:py-1 file:px-3 file:rounded-md file:border file:border-zinc-700 file:bg-zinc-900 file:text-xs file:font-medium file:text-zinc-200 hover:file:bg-zinc-800;
+}
