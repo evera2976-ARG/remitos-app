@@ -98,6 +98,14 @@ input:disabled, select:disabled {
   @apply opacity-50 cursor-not-allowed;
 }
 
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #09090b inset;
+  -webkit-text-fill-color: #f4f4f5;
+  caret-color: #f4f4f5;
+}
+
 input.filled, select.filled {
   @apply bg-emerald-500/10 border-emerald-500/30;
 }
