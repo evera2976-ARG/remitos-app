@@ -1,54 +1,118 @@
-<div class="shell" [class.sin-sesion]="!auth.usuario() || sidebarOculto()" [class.sidebar-oculto]="sidebarOculto()">
+<div class="min-h-screen flex flex-col md:flex-row bg-zinc-950 text-zinc-100 antialiased">
   @if (auth.usuario(); as u) {
     @if (!sidebarOculto()) {
-      <aside class="riel">
-        <div class="riel-cab">
-          <a routerLink="/" class="marca">
-            <span class="marca-logo">R</span>
-            <span class="marca-nombre">Remitos</span>
-          </a>
+      <aside class="w-full md:w-60 shrink-0 bg-zinc-900/40 border-b md:border-b-0 md:border-r border-zinc-800/80 md:sticky md:top-0 md:h-screen flex flex-col justify-between px-3 py-4 gap-5">
+        <div class="flex flex-col gap-5">
+          <div class="flex items-center justify-between px-1.5">
+            <a routerLink="/" class="flex items-center gap-2.5 text-zinc-100 no-underline">
+              <span class="grid place-items-center w-7 h-7 rounded-lg bg-zinc-50 text-zinc-950 font-semibold text-xs tracking-tight">
+                R
+              </span>
+              <span class="font-semibold text-sm tracking-tight text-zinc-100">Remitos</span>
+            </a>
+            <button
+              type="button"
+              class="inline-flex items-center justify-center w-7 h-7 rounded-lg border border-zinc-800/80 bg-zinc-900/60 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/70 transition-colors cursor-pointer text-xs"
+              title="Ocultar barra lateral"
+              aria-label="Ocultar barra lateral"
+              (click)="toggleSidebar()"
+            >
+              «
+            </button>
+          </div>
+
+          <nav class="flex md:flex-col gap-1 overflow-x-auto md:overflow-visible" aria-label="Principal">
+            <a
+              routerLink="/"
+              routerLinkActive="bg-zinc-800/80 text-zinc-50"
+              [routerLinkActiveOptions]="{ exact: true }"
+              class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50 transition-colors whitespace-nowrap no-underline"
+            >
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/>
+              </svg>
+              Inicio
+            </a>
+
+            <a
+              routerLink="/buscar"
+              routerLinkActive="bg-zinc-800/80 text-zinc-50"
+              class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50 transition-colors whitespace-nowrap no-underline"
+            >
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+              </svg>
+              Buscar
+            </a>
+
+            @if (auth.esAdmin()) {
+              <a
+                routerLink="/nuevo"
+                routerLinkActive="bg-zinc-800/80 text-zinc-50"
+                class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50 transition-colors whitespace-nowrap no-underline"
+              >
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14"/>
+                </svg>
+                Nuevo
+              </a>
+            }
+
+            <a
+              routerLink="/consultas"
+              routerLinkActive="bg-zinc-800/80 text-zinc-50"
+              class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50 transition-colors whitespace-nowrap no-underline"
+            >
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 6h16M4 12h16M4 18h10"/>
+              </svg>
+              Consultas
+            </a>
+
+            <a
+              routerLink="/tracking"
+              routerLinkActive="bg-zinc-800/80 text-zinc-50"
+              class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50 transition-colors whitespace-nowrap no-underline"
+            >
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 7h11v10H3z"/><path d="M14 10h4l3 3v4h-7z"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="17.5" cy="17.5" r="1.5"/>
+              </svg>
+              Tracking
+            </a>
+
+            <a
+              routerLink="/ia-chat"
+              routerLinkActive="bg-zinc-800/80 text-zinc-50"
+              class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50 transition-colors whitespace-nowrap no-underline"
+            >
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              </svg>
+              IA Chat
+            </a>
+          </nav>
+        </div>
+
+        <div class="flex md:flex-col gap-2.5 pt-3 px-1.5 border-t border-zinc-800/80 items-center md:items-stretch justify-between">
+          <div class="flex flex-col min-w-0">
+            <span class="text-xs font-medium text-zinc-100 truncate">{{ u.nombre }}</span>
+            <span class="text-[11px] text-zinc-400">
+              {{ u.rol === 'ADMIN' ? 'Administrador' : 'Solo lectura' }}
+            </span>
+          </div>
           <button
             type="button"
-            class="btn-toggle-riel"
-            title="Ocultar barra lateral"
-            aria-label="Ocultar barra lateral"
-            (click)="toggleSidebar()"
+            class="h-8 px-3 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-medium text-zinc-300 hover:bg-zinc-800/70 hover:text-zinc-100 transition-colors cursor-pointer"
+            (click)="auth.logout()"
           >
-            «
+            Salir
           </button>
-        </div>
-        <nav class="nav" aria-label="Principal">
-          <a routerLink="/buscar" routerLinkActive="activo">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-            Buscar / actualizar
-          </a>
-          @if (auth.esAdmin()) {
-            <a routerLink="/nuevo" routerLinkActive="activo">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-              Cargar remito
-            </a>
-          }
-          <a routerLink="/consultas" routerLinkActive="activo">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
-            Consultas
-          </a>
-          <a routerLink="/tracking" routerLinkActive="activo">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v10H3z"/><path d="M14 10h4l3 3v4h-7z"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="17.5" cy="17.5" r="1.5"/></svg>
-            Tracking
-          </a>
-        </nav>
-        <div class="usuario">
-          <div class="usuario-datos">
-            <b>{{ u.nombre }}</b>
-            <span>{{ u.rol === 'ADMIN' ? 'Administrador' : 'Solo lectura' }}</span>
-          </div>
-          <button class="btn suave" (click)="auth.logout()">Salir</button>
         </div>
       </aside>
     } @else {
       <button
         type="button"
-        class="btn-abrir-riel"
+        class="fixed top-3.5 left-3.5 z-40 inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-medium text-zinc-200 hover:bg-zinc-800/80 transition-colors cursor-pointer"
         title="Mostrar barra lateral"
         (click)="toggleSidebar()"
       >
@@ -56,5 +120,13 @@
       </button>
     }
   }
-  <main class="contenido"><router-outlet /></main>
+
+  <main
+    class="flex-1 min-w-0 w-full mx-auto px-4 sm:px-8 pb-16"
+    [class.pt-14]="auth.usuario() && sidebarOculto()"
+    [class.pt-8]="!auth.usuario() || !sidebarOculto()"
+    [class.max-w-7xl]="!sidebarOculto()"
+  >
+    <router-outlet />
+  </main>
 </div>
