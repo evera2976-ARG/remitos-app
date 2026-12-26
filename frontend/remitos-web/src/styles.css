@@ -61,7 +61,7 @@
 
 /* Clases compartidas para páginas en transición a utilidades Tailwind */
 .cabecera {
-  @apply flex flex-col gap-1 mb-6;
+  @apply flex flex-col items-center text-center gap-1 mb-6;
 }
 
 .cabecera::before {
