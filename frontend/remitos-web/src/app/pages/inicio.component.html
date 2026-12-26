@@ -4,37 +4,35 @@
     <img
       src="hero-farma.jpg"
       alt="Distribución y logística farmacéutica"
-      class="w-full h-full object-cover"
+      class="w-full h-full object-cover opacity-80"
     />
-    <div class="absolute inset-0 bg-gradient-to-b from-zinc-950/65 via-zinc-950/50 to-zinc-950"></div>
+    <div class="absolute inset-0 bg-gradient-to-b from-zinc-950/60 via-zinc-950/55 to-zinc-950"></div>
 
     <div class="absolute inset-0 flex items-center justify-center">
       <div class="w-full max-w-3xl mx-auto px-4 text-center">
-        <div class="inline-block bg-zinc-950/65 backdrop-blur-md border border-zinc-800/80 px-8 py-5 rounded-2xl">
-          <h1 class="text-2xl md:text-3xl font-semibold tracking-tight text-zinc-50">
-            Gestión de remitos
-          </h1>
-          <p class="text-sm md:text-base text-zinc-300 mt-1.5 font-normal">
-            Seguimiento de pedidos, entregas y presentaciones.
-          </p>
-        </div>
+        <h1 class="text-3xl md:text-4xl font-semibold tracking-tight text-zinc-50 drop-shadow-sm">
+          Gestión de remitos
+        </h1>
+        <p class="text-sm md:text-base text-zinc-300/90 mt-2 font-normal max-w-xl mx-auto">
+          Seguimiento de pedidos, entregas y presentaciones.
+        </p>
       </div>
     </div>
   </section>
 
-  <!-- 2. Contenedor Superpuesto Central (Overlap Card) -->
-  <section class="-mt-14 relative z-10 max-w-5xl mx-auto px-4" aria-label="Acciones principales">
-    <div class="bg-zinc-900/95 backdrop-blur-md border border-zinc-800 rounded-2xl p-5 md:p-6 flex flex-wrap items-center justify-center gap-3">
+  <!-- 2. Contenedor Superpuesto Central (Overlap Pill integrado) -->
+  <section class="-mt-12 relative z-10 flex justify-center px-4" aria-label="Acciones principales">
+    <div class="inline-flex flex-wrap items-center justify-center gap-2.5 bg-zinc-900/50 backdrop-blur-xl border border-zinc-800/40 rounded-2xl px-4 py-3">
       <a
         routerLink="/buscar"
-        class="inline-flex items-center justify-center h-10 px-5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs font-medium text-zinc-200 hover:bg-zinc-800/70 transition-colors no-underline"
+        class="inline-flex items-center justify-center h-9 px-5 rounded-xl bg-zinc-950/70 border border-zinc-800/60 text-xs font-medium text-zinc-200 hover:bg-zinc-800/70 hover:text-zinc-50 transition-colors no-underline"
       >
         Buscar / actualizar
       </a>
       @if (auth.esAdmin()) {
         <a
           routerLink="/nuevo"
-          class="inline-flex items-center justify-center h-10 px-5 rounded-lg bg-zinc-50 text-zinc-950 hover:bg-zinc-200 text-xs font-medium transition-colors no-underline"
+          class="inline-flex items-center justify-center h-9 px-5 rounded-xl bg-zinc-100 text-zinc-950 hover:bg-zinc-200 text-xs font-medium transition-colors no-underline"
         >
           Cargar remito
         </a>
@@ -47,10 +45,10 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
       <a
         routerLink="/buscar"
-        class="bg-zinc-900/40 border border-zinc-800/80 hover:border-zinc-600 hover:bg-zinc-900 rounded-xl p-6 flex flex-col justify-between gap-5 transition-all group no-underline"
+        class="bg-zinc-900/30 border border-zinc-800/40 hover:border-zinc-700/70 hover:bg-zinc-900/60 rounded-xl p-6 flex flex-col justify-between gap-5 transition-all group no-underline"
       >
         <div class="flex flex-col gap-4">
-          <span class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-zinc-800/70 border border-zinc-700/70 text-zinc-200 group-hover:bg-zinc-800 group-hover:text-zinc-50 transition-colors">
+          <span class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-zinc-800/50 border border-zinc-800/60 text-zinc-300 group-hover:bg-zinc-800 group-hover:text-zinc-50 transition-colors">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
             </svg>
@@ -68,10 +66,10 @@
       @if (auth.esAdmin()) {
         <a
           routerLink="/nuevo"
-          class="bg-zinc-900/40 border border-zinc-800/80 hover:border-zinc-600 hover:bg-zinc-900 rounded-xl p-6 flex flex-col justify-between gap-5 transition-all group no-underline"
+          class="bg-zinc-900/30 border border-zinc-800/40 hover:border-zinc-700/70 hover:bg-zinc-900/60 rounded-xl p-6 flex flex-col justify-between gap-5 transition-all group no-underline"
         >
           <div class="flex flex-col gap-4">
-            <span class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-zinc-800/70 border border-zinc-700/70 text-zinc-200 group-hover:bg-zinc-800 group-hover:text-zinc-50 transition-colors">
+            <span class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-zinc-800/50 border border-zinc-800/60 text-zinc-300 group-hover:bg-zinc-800 group-hover:text-zinc-50 transition-colors">
               <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 5v14M5 12h14"/>
               </svg>
@@ -89,10 +87,10 @@
 
       <a
         routerLink="/consultas"
-        class="bg-zinc-900/40 border border-zinc-800/80 hover:border-zinc-600 hover:bg-zinc-900 rounded-xl p-6 flex flex-col justify-between gap-5 transition-all group no-underline"
+        class="bg-zinc-900/30 border border-zinc-800/40 hover:border-zinc-700/70 hover:bg-zinc-900/60 rounded-xl p-6 flex flex-col justify-between gap-5 transition-all group no-underline"
       >
         <div class="flex flex-col gap-4">
-          <span class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-zinc-800/70 border border-zinc-700/70 text-zinc-200 group-hover:bg-zinc-800 group-hover:text-zinc-50 transition-colors">
+          <span class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-zinc-800/50 border border-zinc-800/60 text-zinc-300 group-hover:bg-zinc-800 group-hover:text-zinc-50 transition-colors">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M4 6h16M4 12h16M4 18h10"/>
             </svg>
@@ -109,10 +107,10 @@
 
       <a
         routerLink="/tracking"
-        class="bg-zinc-900/40 border border-zinc-800/80 hover:border-zinc-600 hover:bg-zinc-900 rounded-xl p-6 flex flex-col justify-between gap-5 transition-all group no-underline"
+        class="bg-zinc-900/30 border border-zinc-800/40 hover:border-zinc-700/70 hover:bg-zinc-900/60 rounded-xl p-6 flex flex-col justify-between gap-5 transition-all group no-underline"
       >
         <div class="flex flex-col gap-4">
-          <span class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-zinc-800/70 border border-zinc-700/70 text-zinc-200 group-hover:bg-zinc-800 group-hover:text-zinc-50 transition-colors">
+          <span class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-zinc-800/50 border border-zinc-800/60 text-zinc-300 group-hover:bg-zinc-800 group-hover:text-zinc-50 transition-colors">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M3 7h11v10H3z"/><path d="M14 10h4l3 3v4h-7z"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="17.5" cy="17.5" r="1.5"/>
             </svg>
