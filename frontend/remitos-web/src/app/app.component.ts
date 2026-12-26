@@ -10,9 +10,16 @@ import { AuthService } from './core/auth.service';
 })
 export class AppComponent {
   readonly auth = inject(AuthService);
-  sidebarOculto = signal(false);
+  /** En pantallas móviles (< 768px) el menú inicia colapsado como drawer para priorizar el contenido. */
+  sidebarOculto = signal(typeof window !== 'undefined' ? window.innerWidth < 768 : false);
 
   toggleSidebar() {
     this.sidebarOculto.update((v) => !v);
+  }
+
+  cerrarEnMovil() {
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      this.sidebarOculto.set(true);
+    }
   }
 }
