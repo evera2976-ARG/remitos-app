@@ -1,281 +1,167 @@
-<div class="max-w-6xl mx-auto py-2 text-zinc-100 antialiased">
-  <!-- 1. Encabezado operativo -->
-  <header class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-6 border-b border-zinc-800/80">
-    <div class="flex flex-col gap-1.5">
-      <span class="text-[11px] font-mono uppercase tracking-widest text-cyan-400">
-        Trazabilidad y Distribución Farmacéutica
-      </span>
-      <h1 class="text-2xl font-semibold text-zinc-50 tracking-tight">
-        Gestión de Remitos y Alto Costo
-      </h1>
-      <p class="text-sm text-zinc-400">
-        Centro de control de dispensa, cadena de custodia ANMAT y logística especializada.
-      </p>
+<div class="text-zinc-100 antialiased">
+  <!-- 1. Sección Hero Superior de borde a borde -->
+  <section class="-mx-4 sm:-mx-8 -mt-8 relative w-[calc(100%+2rem)] sm:w-[calc(100%+4rem)] h-[340px] md:h-[400px] overflow-hidden">
+    <img
+      src="hero-farma.jpg"
+      alt="Distribución y logística farmacéutica"
+      class="w-full h-full object-cover"
+    />
+    <div class="absolute inset-0 bg-gradient-to-b from-zinc-950/60 via-zinc-950/40 to-zinc-950"></div>
+
+    <div class="absolute inset-0 flex items-center">
+      <div class="w-full max-w-5xl mx-auto px-4">
+        <div class="inline-block bg-rose-600 text-white px-6 py-4 rounded-xl md:rounded-r-xl">
+          <h1 class="text-2xl md:text-3xl font-bold tracking-tight text-white">
+            Gestión de remitos
+          </h1>
+          <p class="text-sm md:text-base text-rose-100 mt-1 font-normal">
+            Seguimiento de pedidos, entregas y presentaciones.
+          </p>
+        </div>
+      </div>
     </div>
-
-    <div class="flex flex-wrap items-center gap-2.5">
-      <a
-        routerLink="/buscar"
-        class="inline-flex items-center justify-center bg-zinc-900 border border-zinc-800 text-zinc-200 hover:bg-zinc-800 text-xs font-medium px-4 py-2 rounded-lg transition-colors no-underline"
-      >
-        Buscar remito
-      </a>
-      @if (auth.esAdmin()) {
-        <a
-          routerLink="/nuevo"
-          class="inline-flex items-center justify-center bg-zinc-50 text-zinc-950 hover:bg-zinc-200 font-medium text-xs px-4 py-2 rounded-lg transition-colors no-underline"
-        >
-          + Cargar remito
-        </a>
-      }
-    </div>
-  </header>
-
-  <!-- 2. Fila superior de Estado Operativo (2 columnas) -->
-  <section class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6" aria-label="Estado operativo">
-    <a
-      routerLink="/tracking"
-      class="group bg-zinc-900/50 border border-zinc-800/80 hover:border-zinc-700 rounded-xl p-4 flex flex-col justify-between gap-3 transition-colors no-underline"
-    >
-      <div class="flex items-center justify-between gap-2">
-        <span class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Trazabilidad Activa</span>
-        <span class="relative flex h-2.5 w-2.5">
-          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-          <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>
-        </span>
-      </div>
-      <div class="flex items-baseline justify-between gap-2">
-        <span class="text-sm font-medium text-zinc-100">Operadores OCA / Andreani</span>
-        <span class="font-mono text-xs text-emerald-400 group-hover:translate-x-0.5 transition-transform">Tracking ›</span>
-      </div>
-    </a>
-
-    <a
-      routerLink="/consultas"
-      [queryParams]="{ orden: 'demora' }"
-      class="group bg-amber-500/5 border border-amber-500/30 hover:border-amber-500/50 rounded-xl p-4 flex flex-col justify-between gap-3 transition-colors no-underline"
-    >
-      <div class="flex items-center justify-between gap-2">
-        <span class="text-xs font-medium text-amber-300 uppercase tracking-wider">Alertas de Demora</span>
-        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-mono text-amber-400 bg-amber-500/10 border border-amber-500/20 tabular-nums">
-          &gt; 7 días hábiles
-        </span>
-      </div>
-      <div class="flex items-baseline justify-between gap-2">
-        <span class="text-sm font-medium text-zinc-100">Seguimiento prioritario de pacientes</span>
-        <span class="font-mono text-xs text-amber-400 group-hover:translate-x-0.5 transition-transform">Revisar ›</span>
-      </div>
-    </a>
   </section>
 
-  <!-- 3. Cuerpo principal en Bento Grid Asimétrico (7 + 5 columnas) -->
-  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 mt-6">
-    <!-- Columna Izquierda (7 cols): Ruta Crítica + Módulos -->
-    <div class="lg:col-span-7 flex flex-col gap-4">
-      <section
-        class="bg-zinc-900/40 border border-zinc-800/80 rounded-xl p-5 relative overflow-hidden"
-        aria-label="Ruta crítica farmacéutica"
-      >
-        <div
-          class="pointer-events-none absolute inset-0 opacity-25"
-          style="background-image: radial-gradient(rgba(161, 161, 170, 0.35) 1px, transparent 1px); background-size: 16px 16px;"
-        ></div>
-
-        <div class="relative z-10 flex items-center justify-between gap-2 mb-4">
-          <div>
-            <span class="text-[11px] font-mono uppercase tracking-wider text-zinc-400">Ruta Crítica de Distribución</span>
-            <h2 class="text-sm font-semibold text-zinc-100 mt-0.5">Flujo de Medicación y Recupero Documental</h2>
-          </div>
-          <span class="font-mono text-[11px] text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded-full">
-            SNT · 3PL
+  <!-- 2. Contenedor Superpuesto Central (Overlap Card) -->
+  <section class="-mt-16 relative z-10 max-w-5xl mx-auto px-4" aria-label="Accesos rápidos y acciones">
+    <div class="bg-zinc-900/95 backdrop-blur-md border border-zinc-800 rounded-2xl p-6 md:p-8 shadow-2xl">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+        <div class="flex flex-col gap-3">
+          <span class="text-xs font-medium uppercase tracking-wider text-zinc-400">
+            Accesos rápidos
           </span>
+          <div class="flex flex-wrap gap-2.5">
+            <a
+              routerLink="/consultas"
+              [queryParams]="{ estado: 'EN FARMACIA' }"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-xs font-medium text-zinc-200 hover:border-rose-500/50 hover:bg-zinc-800/70 transition-colors no-underline"
+            >
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              En farmacia
+            </a>
+            <a
+              routerLink="/consultas"
+              [queryParams]="{ estado: 'CONFORMADO POR AFILIADO EN VIAJE' }"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-xs font-medium text-zinc-200 hover:border-rose-500/50 hover:bg-zinc-800/70 transition-colors no-underline"
+            >
+              <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+              En viaje
+            </a>
+            <a
+              routerLink="/consultas"
+              [queryParams]="{ estado: 'ENTREGADO AL PACIENTE' }"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-xs font-medium text-zinc-200 hover:border-rose-500/50 hover:bg-zinc-800/70 transition-colors no-underline"
+            >
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              Entregado al paciente
+            </a>
+          </div>
         </div>
 
-        <!-- Ilustración SVG animada de flujo farmacéutico -->
-        <div class="relative z-10 w-full overflow-x-auto">
-          <svg viewBox="0 0 640 130" class="w-full min-w-[460px] h-auto" role="img" aria-label="Flujo Droguería Central hacia Transporte Especializado hacia Farmacia o Paciente">
-            <defs>
-              <linearGradient id="pulseGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#22d3ee" stop-opacity="0" />
-                <stop offset="50%" stop-color="#22d3ee" stop-opacity="0.95" />
-                <stop offset="100%" stop-color="#34d399" stop-opacity="0" />
-              </linearGradient>
-            </defs>
-
-            <!-- Líneas punteadas base -->
-            <line x1="125" y1="48" x2="275" y2="48" stroke="#3f3f46" stroke-width="1.5" stroke-dasharray="4 4" />
-            <line x1="365" y1="48" x2="515" y2="48" stroke="#3f3f46" stroke-width="1.5" stroke-dasharray="4 4" />
-
-            <!-- Pulso luminoso animado -->
-            <line x1="125" y1="48" x2="275" y2="48" stroke="url(#pulseGrad)" stroke-width="2" stroke-dasharray="28 130">
-              <animate attributeName="stroke-dashoffset" from="158" to="0" dur="2.4s" repeatCount="indefinite" />
-            </line>
-            <line x1="365" y1="48" x2="515" y2="48" stroke="url(#pulseGrad)" stroke-width="2" stroke-dasharray="28 130">
-              <animate attributeName="stroke-dashoffset" from="158" to="0" dur="2.4s" begin="0.8s" repeatCount="indefinite" />
-            </line>
-
-            <!-- Nodo 1: Droguería Central -->
-            <rect x="20" y="20" width="110" height="56" rx="10" fill="#18181b" stroke="#27272a" />
-            <circle cx="38" cy="48" r="5" fill="#22d3ee" />
-            <text x="50" y="45" fill="#f4f4f5" font-size="11" font-weight="600" font-family="Inter, sans-serif">Droguería</text>
-            <text x="50" y="59" fill="#a1a1aa" font-size="10" font-family="monospace">Central R1209</text>
-
-            <!-- Nodo 2: Transporte Especializado -->
-            <rect x="260" y="20" width="120" height="56" rx="10" fill="#18181b" stroke="#27272a" />
-            <circle cx="278" cy="48" r="5" fill="#fbbf24" />
-            <text x="290" y="45" fill="#f4f4f5" font-size="11" font-weight="600" font-family="Inter, sans-serif">Transporte</text>
-            <text x="290" y="59" fill="#a1a1aa" font-size="10" font-family="monospace">OCA / Andreani</text>
-
-            <!-- Nodo 3: Farmacia / Paciente -->
-            <rect x="505" y="20" width="115" height="56" rx="10" fill="#18181b" stroke="#27272a" />
-            <circle cx="523" cy="48" r="5" fill="#34d399" />
-            <text x="535" y="45" fill="#f4f4f5" font-size="11" font-weight="600" font-family="Inter, sans-serif">Farmacia /</text>
-            <text x="535" y="59" fill="#a1a1aa" font-size="10" font-family="monospace">Paciente SNT</text>
-
-            <!-- Leyenda inferior -->
-            <text x="20" y="108" fill="#71717a" font-size="10" font-family="monospace">1. Emisión y serie</text>
-            <text x="255" y="108" fill="#71717a" font-size="10" font-family="monospace">2. Retiro y tracking</text>
-            <text x="495" y="108" fill="#71717a" font-size="10" font-family="monospace">3. Dispensa y recupero</text>
-          </svg>
+        <div class="flex flex-wrap items-center gap-2.5 pt-4 md:pt-0 border-t md:border-t-0 border-zinc-800/80">
+          <a
+            routerLink="/buscar"
+            class="inline-flex items-center justify-center h-10 px-4 rounded-lg bg-zinc-950 border border-zinc-800 text-xs font-medium text-zinc-200 hover:bg-zinc-800/70 transition-colors no-underline"
+          >
+            Buscar / actualizar
+          </a>
+          @if (auth.esAdmin()) {
+            <a
+              routerLink="/nuevo"
+              class="inline-flex items-center justify-center h-10 px-4 rounded-lg bg-rose-600 text-white hover:bg-rose-500 text-xs font-medium transition-colors no-underline"
+            >
+              Cargar remito
+            </a>
+          }
         </div>
-      </section>
+      </div>
+    </div>
+  </section>
 
-      <!-- Módulos operativos en 2 columnas -->
-      <section class="grid grid-cols-1 sm:grid-cols-2 gap-3.5" aria-label="Módulos operativos">
-        <a
-          routerLink="/buscar"
-          class="group bg-zinc-900/40 border border-zinc-800/80 hover:border-zinc-600 hover:bg-zinc-900/80 rounded-xl p-4 flex items-start gap-3.5 transition-all no-underline"
-        >
-          <span class="grid place-items-center w-9 h-9 rounded-lg bg-zinc-950 border border-zinc-800 text-zinc-300 group-hover:text-cyan-400 transition-colors shrink-0">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <!-- 3. Grilla Horizontal de Módulos (4 columnas) -->
+  <section class="max-w-5xl mx-auto px-4 py-10" aria-label="Módulos del sistema">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <a
+        routerLink="/buscar"
+        class="bg-zinc-900/40 border border-zinc-800/80 hover:border-rose-500/50 hover:bg-zinc-900 rounded-xl p-6 flex flex-col justify-between gap-5 transition-all group no-underline"
+      >
+        <div class="flex flex-col gap-4">
+          <span class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-500 group-hover:bg-rose-500/20 transition-colors">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
             </svg>
           </span>
-          <div class="min-w-0">
-            <h3 class="text-sm font-medium text-zinc-100">Buscar / actualizar</h3>
-            <p class="text-xs text-zinc-400 mt-1">Ficha técnica, ANMAT, logística y agente WhatsApp/Email.</p>
+          <div>
+            <h3 class="text-sm font-semibold text-zinc-100">Buscar / actualizar</h3>
+            <p class="text-xs text-zinc-400 mt-1.5 leading-relaxed">
+              Encontrá un remito (R1209 o R1213) y actualizá su seguimiento
+            </p>
           </div>
-        </a>
+        </div>
+        <span class="font-mono text-xs text-zinc-500 group-hover:text-rose-400 transition-colors">Abrir ›</span>
+      </a>
 
+      @if (auth.esAdmin()) {
         <a
-          routerLink="/consultas"
-          class="group bg-zinc-900/40 border border-zinc-800/80 hover:border-zinc-600 hover:bg-zinc-900/80 rounded-xl p-4 flex items-start gap-3.5 transition-all no-underline"
+          routerLink="/nuevo"
+          class="bg-zinc-900/40 border border-zinc-800/80 hover:border-rose-500/50 hover:bg-zinc-900 rounded-xl p-6 flex flex-col justify-between gap-5 transition-all group no-underline"
         >
-          <span class="grid place-items-center w-9 h-9 rounded-lg bg-zinc-950 border border-zinc-800 text-zinc-300 group-hover:text-cyan-400 transition-colors shrink-0">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <div class="flex flex-col gap-4">
+            <span class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-500 group-hover:bg-rose-500/20 transition-colors">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14"/>
+              </svg>
+            </span>
+            <div>
+              <h3 class="text-sm font-semibold text-zinc-100">Cargar remito</h3>
+              <p class="text-xs text-zinc-400 mt-1.5 leading-relaxed">
+                Alta de un pedido nuevo
+              </p>
+            </div>
+          </div>
+          <span class="font-mono text-xs text-zinc-500 group-hover:text-rose-400 transition-colors">Abrir ›</span>
+        </a>
+      }
+
+      <a
+        routerLink="/consultas"
+        class="bg-zinc-900/40 border border-zinc-800/80 hover:border-rose-500/50 hover:bg-zinc-900 rounded-xl p-6 flex flex-col justify-between gap-5 transition-all group no-underline"
+      >
+        <div class="flex flex-col gap-4">
+          <span class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-500 group-hover:bg-rose-500/20 transition-colors">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M4 6h16M4 12h16M4 18h10"/>
             </svg>
           </span>
-          <div class="min-w-0">
-            <h3 class="text-sm font-medium text-zinc-100">Consultas y CSV</h3>
-            <p class="text-xs text-zinc-400 mt-1">KPIs en días hábiles, rankings de demora y exportación.</p>
+          <div>
+            <h3 class="text-sm font-semibold text-zinc-100">Consultas</h3>
+            <p class="text-xs text-zinc-400 mt-1.5 leading-relaxed">
+              Listados, demoras, rankings y exportación CSV
+            </p>
           </div>
-        </a>
+        </div>
+        <span class="font-mono text-xs text-zinc-500 group-hover:text-rose-400 transition-colors">Abrir ›</span>
+      </a>
 
-        <a
-          routerLink="/tracking"
-          class="group bg-zinc-900/40 border border-zinc-800/80 hover:border-zinc-600 hover:bg-zinc-900/80 rounded-xl p-4 flex items-start gap-3.5 transition-all no-underline"
-        >
-          <span class="grid place-items-center w-9 h-9 rounded-lg bg-zinc-950 border border-zinc-800 text-zinc-300 group-hover:text-emerald-400 transition-colors shrink-0">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <a
+        routerLink="/tracking"
+        class="bg-zinc-900/40 border border-zinc-800/80 hover:border-rose-500/50 hover:bg-zinc-900 rounded-xl p-6 flex flex-col justify-between gap-5 transition-all group no-underline"
+      >
+        <div class="flex flex-col gap-4">
+          <span class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-500 group-hover:bg-rose-500/20 transition-colors">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M3 7h11v10H3z"/><path d="M14 10h4l3 3v4h-7z"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="17.5" cy="17.5" r="1.5"/>
             </svg>
           </span>
-          <div class="min-w-0">
-            <h3 class="text-sm font-medium text-zinc-100">Tracking de órdenes</h3>
-            <p class="text-xs text-zinc-400 mt-1">Tablero OCA y Andreani con control de plazo (7 d.h.).</p>
+          <div>
+            <h3 class="text-sm font-semibold text-zinc-100">Tracking</h3>
+            <p class="text-xs text-zinc-400 mt-1.5 leading-relaxed">
+              Todas las órdenes OCA / Andreani, estados y demoras (&gt; 7 días hábiles)
+            </p>
           </div>
-        </a>
-
-        <a
-          routerLink="/ia-chat"
-          class="group bg-zinc-900/40 border border-zinc-800/80 hover:border-zinc-600 hover:bg-zinc-900/80 rounded-xl p-4 flex items-start gap-3.5 transition-all no-underline"
-        >
-          <span class="grid place-items-center w-9 h-9 rounded-lg bg-zinc-950 border border-zinc-800 text-zinc-300 group-hover:text-emerald-400 transition-colors shrink-0">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-            </svg>
-          </span>
-          <div class="min-w-0">
-            <h3 class="text-sm font-medium text-zinc-100">Asistente IA</h3>
-            <p class="text-xs text-zinc-400 mt-1">Consultas operativas en lenguaje natural sobre la base.</p>
-          </div>
-        </a>
-      </section>
-    </div>
-
-    <!-- Columna Derecha (5 cols): Circuito de Entrega al Paciente + Accesos Rápidos -->
-    <aside class="lg:col-span-5 bg-zinc-900/40 border border-zinc-800/80 rounded-xl p-5 flex flex-col justify-between gap-6">
-      <div>
-        <span class="text-[11px] font-mono uppercase tracking-wider text-zinc-400">Circuito Clínico-Logístico</span>
-        <h2 class="text-sm font-semibold text-zinc-100 mt-0.5 mb-5">Circuito de Entrega al Paciente</h2>
-
-        <ol class="relative border-l border-zinc-800 ml-2.5 space-y-5 pl-5 list-none m-0">
-          <li class="relative">
-            <span class="absolute -left-[25px] top-1 w-2.5 h-2.5 rounded-full bg-zinc-500 border-2 border-zinc-950"></span>
-            <p class="text-xs font-medium text-zinc-100">1. Preparación en Droguería</p>
-            <p class="text-[11px] text-zinc-400 mt-0.5">Emisión R1209 / R1213 y lectura de serie ANMAT.</p>
-          </li>
-          <li class="relative">
-            <span class="absolute -left-[25px] top-1 w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-zinc-950"></span>
-            <p class="text-xs font-medium text-zinc-100">2. En farmacia</p>
-            <p class="text-[11px] text-zinc-400 mt-0.5">Stock en farmacia pendiente de retiro por el afiliado.</p>
-          </li>
-          <li class="relative">
-            <span class="absolute -left-[25px] top-1 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-zinc-950"></span>
-            <p class="text-xs font-medium text-zinc-100">3. Entregado al paciente</p>
-            <p class="text-[11px] text-zinc-400 mt-0.5">Dispensa confirmada; documentación conformada lista para retirar.</p>
-          </li>
-          <li class="relative">
-            <span class="absolute -left-[25px] top-1 w-2.5 h-2.5 rounded-full bg-cyan-400 border-2 border-zinc-950"></span>
-            <p class="text-xs font-medium text-zinc-100">4. En viaje (recupero documental)</p>
-            <p class="text-[11px] text-zinc-400 mt-0.5">Documentación conformada por el afiliado en viaje hacia droguería para presentar.</p>
-          </li>
-        </ol>
-      </div>
-
-      <div class="pt-4 border-t border-zinc-800/80">
-        <p class="text-xs font-medium text-zinc-400 uppercase tracking-wider mb-3">
-          Accesos rápidos por etapa
-        </p>
-        <div class="grid gap-2">
-          <a
-            routerLink="/consultas"
-            [queryParams]="{ estado: 'EN FARMACIA' }"
-            class="group flex items-center justify-between px-3.5 py-2.5 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-zinc-600 hover:bg-zinc-800/70 transition-colors no-underline"
-          >
-            <span class="inline-flex items-center gap-2 text-xs font-medium text-zinc-200">
-              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-              En farmacia
-            </span>
-            <span class="font-mono text-[11px] text-zinc-400 group-hover:text-zinc-200">Filtrar ›</span>
-          </a>
-
-          <a
-            routerLink="/consultas"
-            [queryParams]="{ estado: 'CONFORMADO POR AFILIADO EN VIAJE' }"
-            class="group flex items-center justify-between px-3.5 py-2.5 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-zinc-600 hover:bg-zinc-800/70 transition-colors no-underline"
-          >
-            <span class="inline-flex items-center gap-2 text-xs font-medium text-zinc-200">
-              <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
-              En viaje
-            </span>
-            <span class="font-mono text-[11px] text-zinc-400 group-hover:text-zinc-200">Filtrar ›</span>
-          </a>
-
-          <a
-            routerLink="/consultas"
-            [queryParams]="{ estado: 'ENTREGADO AL PACIENTE' }"
-            class="group flex items-center justify-between px-3.5 py-2.5 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-zinc-600 hover:bg-zinc-800/70 transition-colors no-underline"
-          >
-            <span class="inline-flex items-center gap-2 text-xs font-medium text-zinc-200">
-              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-              Entregado al paciente
-            </span>
-            <span class="font-mono text-[11px] text-zinc-400 group-hover:text-zinc-200">Filtrar ›</span>
-          </a>
         </div>
-      </div>
-    </aside>
-  </div>
+        <span class="font-mono text-xs text-zinc-500 group-hover:text-rose-400 transition-colors">Abrir ›</span>
+      </a>
+    </div>
+  </section>
 </div>
