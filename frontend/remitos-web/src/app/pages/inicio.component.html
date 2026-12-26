@@ -31,8 +31,8 @@
     </div>
   </header>
 
-  <!-- 2. Fila superior de Estado Operativo (3 columnas) -->
-  <section class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6" aria-label="Estado operativo">
+  <!-- 2. Fila superior de Estado Operativo (2 columnas) -->
+  <section class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6" aria-label="Estado operativo">
     <a
       routerLink="/tracking"
       class="group bg-zinc-900/50 border border-zinc-800/80 hover:border-zinc-700 rounded-xl p-4 flex flex-col justify-between gap-3 transition-colors no-underline"
@@ -47,22 +47,6 @@
       <div class="flex items-baseline justify-between gap-2">
         <span class="text-sm font-medium text-zinc-100">Operadores OCA / Andreani</span>
         <span class="font-mono text-xs text-emerald-400 group-hover:translate-x-0.5 transition-transform">Tracking ›</span>
-      </div>
-    </a>
-
-    <a
-      routerLink="/consultas"
-      class="group bg-zinc-900/50 border border-zinc-800/80 hover:border-zinc-700 rounded-xl p-4 flex flex-col justify-between gap-3 transition-colors no-underline"
-    >
-      <div class="flex items-center justify-between gap-2">
-        <span class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Cadena de Custodia</span>
-        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-mono text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 tabular-nums">
-          2°C – 8°C • Monitoreo activo
-        </span>
-      </div>
-      <div class="flex items-baseline justify-between gap-2">
-        <span class="text-sm font-medium text-zinc-100">Control ANMAT y Documentación</span>
-        <span class="font-mono text-xs text-cyan-400 group-hover:translate-x-0.5 transition-transform">Consultas ›</span>
       </div>
     </a>
 
@@ -233,19 +217,19 @@
             <p class="text-[11px] text-zinc-400 mt-0.5">Emisión R1209 / R1213 y lectura de serie ANMAT.</p>
           </li>
           <li class="relative">
-            <span class="absolute -left-[25px] top-1 w-2.5 h-2.5 rounded-full bg-cyan-400 border-2 border-zinc-950"></span>
-            <p class="text-xs font-medium text-zinc-100">2. En viaje</p>
-            <p class="text-[11px] text-zinc-400 mt-0.5">Traslado especializado hacia punto de dispensa o regreso de conformidad.</p>
-          </li>
-          <li class="relative">
             <span class="absolute -left-[25px] top-1 w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-zinc-950"></span>
-            <p class="text-xs font-medium text-zinc-100">3. En farmacia</p>
+            <p class="text-xs font-medium text-zinc-100">2. En farmacia</p>
             <p class="text-[11px] text-zinc-400 mt-0.5">Stock en farmacia pendiente de retiro por el afiliado.</p>
           </li>
           <li class="relative">
             <span class="absolute -left-[25px] top-1 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-zinc-950"></span>
-            <p class="text-xs font-medium text-zinc-100">4. Entregado al paciente</p>
-            <p class="text-[11px] text-zinc-400 mt-0.5">Dispensa confirmada; listo para coordinar retiro documental y presentar.</p>
+            <p class="text-xs font-medium text-zinc-100">3. Entregado al paciente</p>
+            <p class="text-[11px] text-zinc-400 mt-0.5">Dispensa confirmada; documentación conformada lista para retirar.</p>
+          </li>
+          <li class="relative">
+            <span class="absolute -left-[25px] top-1 w-2.5 h-2.5 rounded-full bg-cyan-400 border-2 border-zinc-950"></span>
+            <p class="text-xs font-medium text-zinc-100">4. En viaje (recupero documental)</p>
+            <p class="text-[11px] text-zinc-400 mt-0.5">Documentación conformada por el afiliado en viaje hacia droguería para presentar.</p>
           </li>
         </ol>
       </div>
