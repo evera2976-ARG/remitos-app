@@ -18,6 +18,11 @@ interface RespuestaLogin {
 
 const CLAVE = 'remitos.sesion';
 
+const ETIQUETAS_ROL: Record<string, string> = {
+  ADMIN: 'Administrador',
+  LECTURA: 'Solo lectura',
+};
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
@@ -27,6 +32,9 @@ export class AuthService {
 
   readonly usuario = computed(() => this.sesion()?.usuario ?? null);
   readonly esAdmin = computed(() => this.sesion()?.usuario.rol === 'ADMIN');
+  readonly etiquetaRol = computed(
+    () => ETIQUETAS_ROL[this.sesion()?.usuario.rol ?? ''] ?? 'Solo lectura',
+  );
   readonly logueado = computed(() => this.sesion() !== null);
 
   get token(): string | null {

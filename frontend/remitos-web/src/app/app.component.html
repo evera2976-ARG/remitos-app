@@ -116,7 +116,7 @@
           <div class="flex flex-col min-w-0">
             <span class="text-xs font-medium text-zinc-100 truncate">{{ u.nombre }}</span>
             <span class="text-[11px] text-zinc-400">
-              {{ auth.esAdmin() ? 'Administrador' : 'Solo lectura' }}
+              {{ auth.etiquetaRol() }}
             </span>
           </div>
           <button
