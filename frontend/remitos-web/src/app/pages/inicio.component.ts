@@ -7,7 +7,6 @@ import { AuthService } from '../core/auth.service';
   standalone: true,
   imports: [RouterLink],
   templateUrl: './inicio.component.html',
-  styleUrls: ['./inicio.component.css'],
 })
 export class InicioComponent {
   readonly auth = inject(AuthService);

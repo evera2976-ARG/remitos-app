@@ -3,33 +3,6 @@
 @tailwind utilities;
 
 /* Base global SaaS oscuro carbón (estilo Linear / Vercel / Raycast) */
-:root {
-  --bg: #09090b;
-  --card-bg: rgba(24, 24, 27, 0.5);
-  --superficie: rgba(24, 24, 27, 0.7);
-  --superficie-2: #18181b;
-  --linea: rgba(39, 39, 42, 0.8);
-  --linea-suave: rgba(39, 39, 42, 0.6);
-  --texto: #f4f4f5;
-  --suave: #a1a1aa;
-  --accion: #fafafa;
-  --accion-h: #e4e4e7;
-  --primary-soft: rgba(39, 39, 42, 0.8);
-  --primary-text: #e4e4e7;
-  --fin: #34d399;
-  --fin-bg: rgba(16, 185, 129, 0.1);
-  --proceso: #e4e4e7;
-  --proceso-bg: rgba(63, 63, 70, 0.35);
-  --nuevo: #fbbf24;
-  --nuevo-bg: rgba(245, 158, 11, 0.1);
-  --problema: #fb7185;
-  --problema-bg: rgba(244, 63, 94, 0.1);
-  --ring: rgba(82, 82, 91, 0.6);
-  --r-s: 0.5rem;
-  --r-m: 0.75rem;
-  --r-l: 0.75rem;
-}
-
 @layer base {
   html {
     color-scheme: dark;
