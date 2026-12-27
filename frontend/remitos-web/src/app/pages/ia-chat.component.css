@@ -15,7 +15,7 @@
 }
 
 .chip {
-  @apply px-3 py-1.5 rounded-full border border-zinc-800/70 bg-zinc-900/50 text-zinc-300 text-xs font-medium hover:bg-zinc-800/70 hover:text-zinc-100 transition-colors cursor-pointer;
+  @apply px-3 py-1.5 rounded-full border border-zinc-800/70 bg-zinc-900/50 backdrop-blur-md text-zinc-300 text-xs font-medium hover:bg-zinc-800/70 hover:text-zinc-100 transition-colors cursor-pointer;
 }
 
 .chip:disabled {
@@ -27,7 +27,7 @@
 }
 
 .burbuja {
-  @apply p-4 rounded-xl border border-zinc-800/50 bg-zinc-900/40;
+  @apply p-4 rounded-xl border border-zinc-800/50 bg-zinc-900/40 backdrop-blur-md;
 }
 
 .burbuja.usuario {

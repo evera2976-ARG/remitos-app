@@ -100,7 +100,7 @@ input.filled, select.filled {
 }
 
 .mensaje {
-  @apply px-3.5 py-2.5 rounded-lg border border-zinc-800 bg-zinc-900/50 text-sm my-3 text-zinc-200;
+  @apply px-3.5 py-2.5 rounded-lg border border-zinc-800 bg-zinc-900/50 backdrop-blur-md text-sm my-3 text-zinc-200;
 }
 
 .mensaje.error {
@@ -120,7 +120,7 @@ input.filled, select.filled {
 }
 
 .panel {
-  @apply bg-zinc-900/40 border border-zinc-800/80 rounded-xl p-5 grid gap-4;
+  @apply bg-zinc-900/40 backdrop-blur-md border border-zinc-800/80 rounded-xl p-5 grid gap-4;
 }
 
 .panel > h3 {
@@ -169,7 +169,7 @@ input.filled, select.filled {
 }
 
 .tabla-wrap {
-  @apply overflow-auto border border-zinc-800/80 rounded-xl bg-zinc-900/30;
+  @apply overflow-auto border border-zinc-800/80 rounded-xl bg-zinc-900/30 backdrop-blur-md;
   max-height: 62vh;
 }
 
@@ -210,7 +210,7 @@ td.largo {
 }
 
 .nota {
-  @apply px-3.5 py-2.5 rounded-lg bg-zinc-900/40 border border-dashed border-zinc-800 text-zinc-400 text-xs;
+  @apply px-3.5 py-2.5 rounded-lg bg-zinc-900/40 backdrop-blur-md border border-dashed border-zinc-800 text-zinc-400 text-xs;
 }
 
 details summary {
